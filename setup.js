@@ -240,15 +240,17 @@ const NOTES_CONFIG = {
       'Satu baris = satu tahun buku. Jangan ada tahun kembar.',
 
     'jasa_sukarela':
-      'Persen jasa simpanan sukarela PER TAHUN (seperti Excel).\n' +
-      'Isi ANGKA PERSEN saja, TANPA tanda %.\n' +
-      'Contoh: 1 artinya 1% per tahun.\n' +
-      'Jasa bulanan = saldo sukarela akhir bulan lalu × persen × 30/365.',
+      'Persen jasa simpanan sukarela. Isi ANGKA PERSEN saja, TANPA tanda %.\n' +
+      'Cara bacanya mengikuti kolom metode_jasa_sukarela:\n' +
+      '• terendah (bawaan/kosong): saldo terendah bulan itu × persen PER BULAN\n' +
+      '• terendah_tahunan: saldo terendah bulan itu × persen PER TAHUN × 30/365\n' +
+      '• harian: saldo akhir bulan lalu × persen PER TAHUN × 30/365\n' +
+      'Ubah lewat aplikasi: Pengaturan → Tahun Buku & RAT.',
 
     'jasa_pinjaman':
-      'Persen jasa (bunga) pinjaman PER BULAN.\n' +
+      'Persen jasa (bunga) pinjaman PER BULAN, MENURUN.\n' +
       'Isi ANGKA PERSEN saja, TANPA tanda %.\n' +
-      'Contoh: 1 artinya 1% per bulan dari pokok pinjaman.',
+      'Contoh: 1,5 artinya tiap bulan jasa = 1,5% × SISA pokok awal bulan.',
 
     'shu_simpanan':
       'Porsi SHU anggota yang dibagi berdasarkan SIMPANAN.\n' +
@@ -263,25 +265,20 @@ const NOTES_CONFIG = {
       'PENTING: shu_simpanan + shu_jasa harus = 100.',
 
     'dana_cadangan':
-      'Persen dari SHU KOTOR yang disisihkan jadi dana cadangan.\n' +
-      'Contoh: 20 artinya 20%.\n' +
-      'Dipotong DULU sebelum SHU dibagi ke anggota\n' +
-      '(Pasal 45 UU 25/1992).\n' +
-      'Dana ini TIDAK PERNAH dibagikan ke anggota.',
+      'Persen SHU (belum pajak) untuk Cadangan. Contoh: 25 artinya 25%.\n' +
+      'Dana ini TIDAK PERNAH dibagikan ke anggota (Pasal 45 UU 25/1992).\n\n' +
+      'CATATAN TOTAL: 7 pos alokasi (dana_cadangan, dana_anggota,\n' +
+      'dana_pengurus, dana_kesejahteraan, dana_pendidikan, dana_sosial,\n' +
+      'dana_pembangunan) harus berjumlah 100.\n' +
+      'Hanya dana_anggota yang dibagi ke anggota (sesuai shu_simpanan & shu_jasa).',
 
     'dana_pengurus':
-      'Persen dari SHU KOTOR untuk dana/insentif pengurus.\n' +
-      'Contoh: 10 artinya 10%.\n' +
-      'Dipotong dulu sebelum SHU dibagi ke anggota.',
+      'Persen SHU (belum pajak) untuk Dana Pengurus. Contoh: 10 artinya 10%.\n' +
+      'Bagian dari 7 pos alokasi yang jumlahnya harus 100.',
 
     'dana_sosial':
-      'Persen dari SHU KOTOR untuk dana sosial/kesejahteraan\n' +
-      '(transport jenguk, THR, uang duduk RAT, dll).\n' +
-      'Contoh: 10 artinya 10%.\n' +
-      'Dipotong dulu sebelum SHU dibagi ke anggota.\n\n' +
-      'CATATAN TOTAL: cadangan + pengurus + sosial = 40,\n' +
-      'sisanya 60% jadi SHU anggota (lalu di-split\n' +
-      'sesuai shu_simpanan & shu_jasa).',
+      'Persen SHU (belum pajak) untuk Dana Sosial. Contoh: 2,5 artinya 2,5%.\n' +
+      'Bagian dari 7 pos alokasi yang jumlahnya harus 100.',
 
     'tanggal_rat':
       'Tanggal pelaksanaan RAT yang memutuskan angka-angka\n' +
@@ -350,22 +347,22 @@ const NOTES_CONFIG = {
       'Untuk pinjaman MIGRASI: isi SISA bulan angsuran.',
 
     'jasa_persen':
-      'Persen jasa per bulan — otomatis diambil dari\n' +
+      'Persen jasa per bulan (MENURUN) — otomatis diambil dari\n' +
       'setting_rat.jasa_pinjaman tahun berjalan.\n' +
-      'Contoh: 1 artinya 1% per bulan.',
+      'Jasa tiap bulan = jasa_persen × sisa pokok awal bulan.',
 
     'total_jasa':
-      'DIHITUNG OTOMATIS oleh script:\n' +
-      'nominal × jasa_persen% × tenor. Jangan isi manual.',
+      'Jasa menurun: selalu 0 (jasa dihitung & ditagih tiap bulan).\n' +
+      'Hanya pinjaman lama (jasa flat) yang berisi nilai di sini.',
 
     'total_tagihan':
-      'DIHITUNG OTOMATIS: nominal + total_jasa.\n' +
-      'Sisa pinjaman = total_tagihan − jumlah angsuran masuk\n' +
-      '(tidak disimpan, dihitung real-time).',
+      'Jasa menurun: sama dengan nominal (pokok saja).\n' +
+      'Sisa pokok = pokok (termasuk pinjaman tambahan) − angsuran pokok\n' +
+      '(tidak disimpan, dihitung real-time). Jangan isi manual.',
 
     'angsuran_perbulan':
-      'DIHITUNG OTOMATIS: total_tagihan ÷ tenor.\n' +
-      'Ini yang dipotong dari gaji tiap bulan.',
+      'Angsuran POKOK per bulan (total ÷ tenor, dibulatkan ke atas\n' +
+      'ke ribuan). Yang dipotong dari gaji = angsuran pokok + jasa bulan itu.',
 
     'status':
       'aktif = masih ada sisa angsuran.\n' +

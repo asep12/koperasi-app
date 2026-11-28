@@ -92,7 +92,7 @@ function hitungRekapKeluar(idAnggota) {
 
 /** Proses keluar lengkap. @return {Object} { pesan, netto } */
 function prosesKeluarAnggota(idAnggota, alasan) {
-  const tahun = getTahunAktif();
+  const tahun = new Date().getFullYear();   // tahun tanggal pengembalian (seperti transaksi lain)
   validateTahunAktif(tahun);
 
   alasan = String(alasan || '').trim();

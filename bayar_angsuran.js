@@ -41,7 +41,7 @@ function apiPinjamanAnggota(idAnggota) {
   });
 
   const kini = new Date();
-  const tahun = getTahunAktif() || kini.getFullYear();
+  const tahun = kini.getFullYear();
   const bulan = kini.getMonth() + 1;
   return pinjaman.map(function(p) {
     const menurun = isJasaMenurun(p);
@@ -89,7 +89,9 @@ function apiBayarAngsuran(d) {
  */
 function inputAngsuranManual(data) {
   const tanggal = data.tanggal ? new Date(data.tanggal) : new Date();
-  const tahun = getTahunAktif();
+  // Tahun dari tanggal bayar (seperti setoran), bukan tahun aktif: bila tahun lalu belum
+  // ditutup, pembayaran Januari ditolak — bukan tercatat sebagai Januari tahun lalu.
+  const tahun = tanggal.getFullYear();
   const bulan = tanggal.getMonth() + 1;
 
   validateTahunAktif(tahun);

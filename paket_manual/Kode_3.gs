@@ -1465,8 +1465,18 @@ function apiPenggunaList() {
   requireRole(['admin']);
   MODE_SENYAP = true;
   return sheetToObjects(SHEET_PENGGUNA).map(function(u) {
-    return { email: u.email, nama: u.nama, peran: u.peran, status: u.status };
+    return { email: u.email, nama: u.nama, peran: peranPengguna_(u),
+      status: penggunaAktif_(u) ? 'aktif' : String(u.status).trim().toLowerCase() };
   });
+}
+
+/** Sama dengan aturan login: status kosong / 'Aktif' / ada spasi = aktif. */
+function penggunaAktif_(u) {
+  const s = String(u.status || '').trim().toLowerCase();
+  return s === '' || s === 'aktif';
+}
+function peranPengguna_(u) {
+  return String(u.peran || '').trim().toLowerCase() === 'admin' ? 'admin' : 'operator';
 }
 
 function apiPenggunaTambah(d) {
@@ -1476,7 +1486,7 @@ function apiPenggunaTambah(d) {
   if (!email || email.indexOf('@') === -1) throw new Error('Email tidak valid.');
 
   const sudahAda = getRowsByFilter(SHEET_PENGGUNA, function(u) {
-    return String(u.email).toLowerCase() === email;
+    return String(u.email).trim().toLowerCase() === email;
   });
   if (sudahAda.length > 0) throw new Error('Email ini sudah terdaftar.');
 
@@ -1497,15 +1507,15 @@ function apiPenggunaTambah(d) {
 function apiPenggunaStatus(email) {
   const profil = requireRole(['admin']);
   MODE_SENYAP = true;
-  const target = String(email).toLowerCase();
+  const target = String(email).trim().toLowerCase();
   if (target === profil.email) throw new Error('Tidak bisa menonaktifkan akun sendiri.');
 
   const row = getRowsByFilter(SHEET_PENGGUNA, function(u) {
-    return String(u.email).toLowerCase() === target;
+    return String(u.email).trim().toLowerCase() === target;
   })[0];
   if (!row) throw new Error('Pengguna tidak ditemukan.');
 
-  const baru = row.status === 'aktif' ? 'nonaktif' : 'aktif';
+  const baru = penggunaAktif_(row) ? 'nonaktif' : 'aktif';
   updateRowByRowNumber(SHEET_PENGGUNA, row.__row, { status: baru });
   logAktivitas('EDIT', SHEET_PENGGUNA, target, { status: row.status }, { status: baru });
   return '✅ ' + target + ' sekarang ' + baru + '.';

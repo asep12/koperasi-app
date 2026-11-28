@@ -862,7 +862,12 @@ function approvePengambilan(idPengambilan) {
     throw new Error('Pengajuan ini sudah di-VOID.');
   }
 
-  validateTahunAktif(Number(row.tahun));
+  // Kas keluar & jurnal dicatat pada tanggal DISETUJUI (uang keluar hari ini), bukan
+  // tanggal pengajuan — supaya tanggal, tahun & bulan baris kas tidak saling berbeda
+  // (Mutasi Kas memakai bulan, Buku Kas memakai tanggal).
+  const tanggal = new Date();
+  const tahun = tanggal.getFullYear(), bulan = tanggal.getMonth() + 1;
+  validateTahunAktif(tahun);
   const anggota = pastikanAnggotaAktif(row.id_anggota);
 
   // VALIDASI ULANG SALDO — saldo bisa berubah sejak pengajuan dibuat
@@ -885,11 +890,10 @@ function approvePengambilan(idPengambilan) {
     { status_approval: 'APPROVED' });
 
   // ---------- KAS KELUAR ----------
-  const tanggal = new Date();
   catatKasKeluar({
     tanggal: tanggal,
-    tahun: Number(row.tahun),
-    bulan: Number(row.bulan),
+    tahun: tahun,
+    bulan: bulan,
     kategori: 'pengambilan',
     referensi: idPengambilan,
     keterangan: 'Pengambilan sukarela — ' + anggota.nama,
@@ -898,7 +902,7 @@ function approvePengambilan(idPengambilan) {
 
   // ---------- JURNAL (BAGIAN 12 #6) ----------
   // Debit Simpanan Sukarela, Kredit Kas
-  catatJurnal(tanggal, Number(row.tahun), Number(row.bulan), idPengambilan,
+  catatJurnal(tanggal, tahun, bulan, idPengambilan,
     'Pengambilan simpanan sukarela — ' + anggota.nama,
     [
       { kode_akun: AKUN.SIMPANAN_SUKARELA, debit: Number(row.jumlah), kredit: 0 },
@@ -1069,7 +1073,7 @@ function apiPinjamanAnggota(idAnggota) {
   });
 
   const kini = new Date();
-  const tahun = getTahunAktif() || kini.getFullYear();
+  const tahun = kini.getFullYear();
   const bulan = kini.getMonth() + 1;
   return pinjaman.map(function(p) {
     const menurun = isJasaMenurun(p);
@@ -1117,7 +1121,9 @@ function apiBayarAngsuran(d) {
  */
 function inputAngsuranManual(data) {
   const tanggal = data.tanggal ? new Date(data.tanggal) : new Date();
-  const tahun = getTahunAktif();
+  // Tahun dari tanggal bayar (seperti setoran), bukan tahun aktif: bila tahun lalu belum
+  // ditutup, pembayaran Januari ditolak — bukan tercatat sebagai Januari tahun lalu.
+  const tahun = tanggal.getFullYear();
   const bulan = tanggal.getMonth() + 1;
 
   validateTahunAktif(tahun);
@@ -3617,7 +3623,7 @@ function hitungRekapKeluar(idAnggota) {
 
 /** Proses keluar lengkap. @return {Object} { pesan, netto } */
 function prosesKeluarAnggota(idAnggota, alasan) {
-  const tahun = getTahunAktif();
+  const tahun = new Date().getFullYear();   // tahun tanggal pengembalian (seperti transaksi lain)
   validateTahunAktif(tahun);
 
   alasan = String(alasan || '').trim();
@@ -4639,7 +4645,7 @@ function kirimKeAdmin(judul, isi) {
   pastikanAksesData();
   pastikanSheetPengguna();
   const adminList = sheetToObjects(SHEET_PENGGUNA).filter(function(u) {
-    return u.peran === 'admin' && u.status === 'aktif';
+    return peranPengguna_(u) === 'admin' && penggunaAktif_(u);
   });
   if (adminList.length === 0) return;
 
@@ -4670,8 +4676,8 @@ function pengingatAngsuran() {
     'Hari ini tanggal 10 — waktunya proses angsuran bulanan.\n\n' +
     'Angsuran bulan ' + bulan + '/' + tahun + ' BELUM digenerate, padahal ada ' +
     pinjamanAktif.length + ' pinjaman aktif.\n\n' +
-    'Buka aplikasi → menu Proses Bulanan → "Generate Angsuran Bulan Ini", ' +
-    'lalu cetak struk potongan untuk bendahara gaji.');
+    'Buka aplikasi → menu Bulanan → Tagihan & potong gaji → Tampilkan, cetak slip & daftar ' +
+    'tagihan untuk bendahara gaji, lalu klik "Proses Potong Gaji" setelah gaji dipotong.');
 }
 
 /** Tgl 25: ingatkan hitung+posting jasa JIKA belum diposting bulan ini. */
@@ -4695,8 +4701,8 @@ function pengingatJasa() {
     (masihDraft.length > 0
       ? 'Ada ' + masihDraft.length + ' baris jasa berstatus DRAFT yang belum ' +
         'diposting. Periksa angkanya lalu klik "Posting Jasa (Kunci)".'
-      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Proses Bulanan → ' +
-        '"Hitung Jasa Sukarela", periksa hasilnya, lalu posting.'));
+      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Bulanan → ' +
+        '"Hitung jasa sukarela", periksa hasilnya, lalu "Posting & kunci".'));
 }
 
 /** Tgl 1: salin spreadsheet ke folder backup di Drive. */
