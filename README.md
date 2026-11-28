@@ -46,6 +46,10 @@ menu 🔧 SETUP → Jalankan Setup Lengkap → `buatAdminPertama` → Deploy Web
 
 Panduan pemakaian untuk admin dan petugas: [`docs/Panduan Aplikasi Koperasi.pdf`](docs/Panduan%20Aplikasi%20Koperasi.pdf).
 
+**[Panduan Bendahara](docs/PANDUAN_BENDAHARA.md)** (juga [versi PDF](docs/Panduan%20Bendahara.pdf) untuk dicetak):
+langkah demi langkah dengan screenshot untuk pekerjaan harian, proses bulanan (tagihan, potong gaji, jasa
+sukarela), laporan, tutup buku, plus FAQ.
+
 ## Kredit
 
 Dikembangkan oleh **Asep Hanuryana**, Threads: [@asep94](https://www.threads.com/@asep94).
