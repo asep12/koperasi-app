@@ -112,7 +112,7 @@ function kirimKeAdmin(judul, isi) {
   pastikanAksesData();
   pastikanSheetPengguna();
   const adminList = sheetToObjects(SHEET_PENGGUNA).filter(function(u) {
-    return u.peran === 'admin' && u.status === 'aktif';
+    return peranPengguna_(u) === 'admin' && penggunaAktif_(u);
   });
   if (adminList.length === 0) return;
 
@@ -143,8 +143,8 @@ function pengingatAngsuran() {
     'Hari ini tanggal 10 — waktunya proses angsuran bulanan.\n\n' +
     'Angsuran bulan ' + bulan + '/' + tahun + ' BELUM digenerate, padahal ada ' +
     pinjamanAktif.length + ' pinjaman aktif.\n\n' +
-    'Buka aplikasi → menu Proses Bulanan → "Generate Angsuran Bulan Ini", ' +
-    'lalu cetak struk potongan untuk bendahara gaji.');
+    'Buka aplikasi → menu Bulanan → Tagihan & potong gaji → Tampilkan, cetak slip & daftar ' +
+    'tagihan untuk bendahara gaji, lalu klik "Proses Potong Gaji" setelah gaji dipotong.');
 }
 
 /** Tgl 25: ingatkan hitung+posting jasa JIKA belum diposting bulan ini. */
@@ -168,8 +168,8 @@ function pengingatJasa() {
     (masihDraft.length > 0
       ? 'Ada ' + masihDraft.length + ' baris jasa berstatus DRAFT yang belum ' +
         'diposting. Periksa angkanya lalu klik "Posting Jasa (Kunci)".'
-      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Proses Bulanan → ' +
-        '"Hitung Jasa Sukarela", periksa hasilnya, lalu posting.'));
+      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Bulanan → ' +
+        '"Hitung jasa sukarela", periksa hasilnya, lalu "Posting & kunci".'));
 }
 
 /** Tgl 1: salin spreadsheet ke folder backup di Drive. */

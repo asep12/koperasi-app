@@ -1408,7 +1408,8 @@ dengan file ini. Lalu deploy ulang (New version).
           <div class="card-h"><h2>Import Saldo Awal (CSV / tempel dari Excel)</h2></div>
           <div class="card-b form">
             <div class="note emas">Format per baris: <b>id_anggota/nama ; jenis ; nominal</b>
-              — pemisah boleh titik-koma, koma, atau tab (hasil copy dari Excel).<br>
+              — pemisah titik-koma atau tab (hasil copy dari Excel). Koma tidak bisa dipakai sebagai
+              pemisah karena dipakai di angka (mis. 4.370.495,82).<br>
               Per anggota: pokok / wajib / sukarela / piutang.
               Contoh: <code>AGT-0001;wajib;600000</code><br>
               Milik koperasi (isi kolom pertama dengan <code>-</code>): kas / inventaris / penyusutan /
@@ -2280,7 +2281,7 @@ dengan file ini. Lalu deploy ulang (New version).
     $('brand-sub').textContent = p.jenis_koperasi || '';
     $('brand-logo').style.display = p.logo ? '' : 'none';
     if (p.logo) $('brand-logo').src = p.logo;
-    document.title = 'Koperasi ' + nama;
+    document.title = /^koperasi\b/i.test(nama) ? nama : 'Koperasi ' + nama;   // sama seperti doGet
   }
   function terapkanNominal() {
     terapkanProfil();
@@ -3888,6 +3889,12 @@ dengan file ini. Lalu deploy ulang (New version).
       const el = $('h-tutup'); el.style.display = ''; el.textContent = p;
       toast('✅ Tutup buku selesai.', true);
       muatTahunBuku(); muatDashboard();
+      // tahun aktif berganti: perbarui data awal & isian tahun (tagihan, laporan, mutasi kas)
+      api('apiDataAwal').then(d => {
+        DATA = d; $('stamp-kas').textContent = rp(d.saldoKas);
+        ['tg-tahun', 'lp-tahun'].forEach(id => { $(id).value = d.tahunAktif || new Date().getFullYear(); });
+        terapkanNominal();
+      });
     });
   });
 

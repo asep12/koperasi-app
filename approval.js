@@ -40,7 +40,12 @@ function approvePengambilan(idPengambilan) {
     throw new Error('Pengajuan ini sudah di-VOID.');
   }
 
-  validateTahunAktif(Number(row.tahun));
+  // Kas keluar & jurnal dicatat pada tanggal DISETUJUI (uang keluar hari ini), bukan
+  // tanggal pengajuan — supaya tanggal, tahun & bulan baris kas tidak saling berbeda
+  // (Mutasi Kas memakai bulan, Buku Kas memakai tanggal).
+  const tanggal = new Date();
+  const tahun = tanggal.getFullYear(), bulan = tanggal.getMonth() + 1;
+  validateTahunAktif(tahun);
   const anggota = pastikanAnggotaAktif(row.id_anggota);
 
   // VALIDASI ULANG SALDO — saldo bisa berubah sejak pengajuan dibuat
@@ -63,11 +68,10 @@ function approvePengambilan(idPengambilan) {
     { status_approval: 'APPROVED' });
 
   // ---------- KAS KELUAR ----------
-  const tanggal = new Date();
   catatKasKeluar({
     tanggal: tanggal,
-    tahun: Number(row.tahun),
-    bulan: Number(row.bulan),
+    tahun: tahun,
+    bulan: bulan,
     kategori: 'pengambilan',
     referensi: idPengambilan,
     keterangan: 'Pengambilan sukarela — ' + anggota.nama,
@@ -76,7 +80,7 @@ function approvePengambilan(idPengambilan) {
 
   // ---------- JURNAL (BAGIAN 12 #6) ----------
   // Debit Simpanan Sukarela, Kredit Kas
-  catatJurnal(tanggal, Number(row.tahun), Number(row.bulan), idPengambilan,
+  catatJurnal(tanggal, tahun, bulan, idPengambilan,
     'Pengambilan simpanan sukarela — ' + anggota.nama,
     [
       { kode_akun: AKUN.SIMPANAN_SUKARELA, debit: Number(row.jumlah), kredit: 0 },
