@@ -25,3 +25,5 @@ identitas_lokal.js
 .DS_Store
 Thumbs.db
 node_modules/
+
+CLAUDE.local.md
