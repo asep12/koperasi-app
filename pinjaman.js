@@ -168,6 +168,16 @@ function inputPinjamanMigrasi(data) {
   if (!data.tenor_sisa || Number(data.tenor_sisa) <= 0) {
     throw new Error('Sisa tenor harus lebih dari 0 bulan.');
   }
+  if (Math.floor(Number(data.tenor_sisa)) !== Number(data.tenor_sisa) || Number(data.tenor_sisa) > 360) {
+    throw new Error('Sisa tenor harus angka bulat, maksimal 360 bulan.');
+  }
+  if (!(tahunPencairanAsli >= 2000) || tanggalAsli > new Date()) {
+    throw new Error('Bulan/tahun pencairan asli tidak valid atau setelah hari ini.');
+  }
+  if (data.jasa_persen !== undefined && data.jasa_persen !== '' && data.jasa_persen !== null &&
+      !(Number(data.jasa_persen) >= 0 && Number(data.jasa_persen) <= 10)) {
+    throw new Error('Jasa pinjaman harus 0–10 %/bulan.');
+  }
   const aktif = getPinjamanAktif(data.id_anggota);
   if (aktif.length > 0) {
     throw new Error(anggota.nama + ' sudah punya pinjaman aktif (' + aktif[0].id_pinjaman +

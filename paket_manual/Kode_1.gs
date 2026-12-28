@@ -5,7 +5,7 @@
  * FILE INI DIBUAT OTOMATIS oleh tools/buat_paket_manual.py. Jangan disunting di sini:
  * ubah file aslinya di repositori, lalu jalankan ulang alat tersebut.
  *
- * Berisi: akuntansi.js, anggota.js, angsuran.js, approval.js, bayar_angsuran.js, config.js, dashboard.js, database.js, fitur_lanjutan.js, jasa.js, kas_beban.js, keluar_anggota.js, koreksi_data.js, laporan.js, laporan_app.js, log_email_backup.js
+ * Berisi: akuntansi.js, anggota.js, angsuran.js, approval.js, bayar_angsuran.js, bayar_tagihan.js, config.js, dashboard.js, database.js, fitur_lanjutan.js, jasa.js, kas_beban.js, keluar_anggota.js, koreksi_data.js, laporan.js, laporan_app.js
  */
 
 // ===== akuntansi.js =====
@@ -416,10 +416,15 @@ function hitungNeraca(tahun) {
  */
 function buatJurnalPenutup(tahunLama) {
   pastikanCOA();
-  const sudah = getRowsByFilter(SHEET.JURNAL, function(r) {
+  // Jurnal penutup dari tutup buku yang terputus di tengah: hanya selisihnya yang ditambahkan,
+  // sehingga proses bisa diulang tanpa dobel (pemanggil sudah memastikan tahunnya masih aktif).
+  const sudah = {};
+  getRowsByFilter(SHEET.JURNAL, function(r) {
     return String(r.referensi) === PREFIX_TUTUP_BUKU + tahunLama;
+  }).forEach(function(r) {
+    const kode = String(r.kode_akun);
+    sudah[kode] = (sudah[kode] || 0) + (Number(r.debit) || 0) - (Number(r.kredit) || 0);
   });
-  if (sudah.length > 0) throw new Error('Jurnal penutup tahun ' + tahunLama + ' sudah ada.');
 
   const saldo = getSaldoPerAkun(tahunLama);
   const alokasi = hitungAlokasiDana(tahunLama);
@@ -437,9 +442,16 @@ function buatJurnalPenutup(tahunLama) {
   } else if (alokasi.shuKotor < 0) {
     baris.push({ kode_akun: AKUN.CADANGAN, debit: -alokasi.shuKotor, kredit: 0 });
   }
-  if (baris.length > 0) {
+  const perlu = {};
+  Object.keys(sudah).forEach(function(kode) { perlu[kode] = -sudah[kode]; });
+  baris.forEach(function(b) { perlu[b.kode_akun] = (perlu[b.kode_akun] || 0) + b.debit - b.kredit; });
+  const isi = Object.keys(perlu).map(function(kode) {
+    const n = Math.round(perlu[kode] * 100) / 100;
+    return { kode_akun: kode, debit: n > 0 ? n : 0, kredit: n < 0 ? -n : 0 };
+  });
+  if (isi.length > 0) {
     catatJurnal(new Date(tahunLama, 11, 31), tahunLama, 12, PREFIX_TUTUP_BUKU + tahunLama,
-      'Jurnal penutup & alokasi SHU tahun ' + tahunLama, baris);
+      'Jurnal penutup & alokasi SHU tahun ' + tahunLama, isi);
   }
   return alokasi;
 }
@@ -577,9 +589,8 @@ function generateIdAnggotaMassal() {
  * @return {Object} ringkasan hasil generate
  */
 function generateAngsuranBulanan(tahun, bulan) {
-  const sekarang = new Date();
   tahun = tahun || getTahunAktif();
-  bulan = bulan || (sekarang.getMonth() + 1);
+  bulan = bulan || periodeBawaan_().bulan;
 
   validateTahunAktif(tahun);
 
@@ -645,8 +656,11 @@ function generateAngsuranBulanan(tahun, bulan) {
 /**
  * Generate SATU baris angsuran untuk satu pinjaman.
  * Dipisah dari fungsi utama supaya bisa dites/dipanggil sendiri.
+ * @param {Object} [opsi] { tanggal, keterangan } untuk tagihan yang dibayar tunai: kas & jurnal
+ *                        memakai tanggal uang diterima, angsurannya tetap untuk (tahun, bulan)
  */
-function generateSatuAngsuran(pinjaman, tahun, bulan) {
+function generateSatuAngsuran(pinjaman, tahun, bulan, opsi) {
+  opsi = opsi || {};
   const anggota = getAnggota(pinjaman.id_anggota);
   const namaAnggota = anggota ? anggota.nama : pinjaman.id_anggota;
 
@@ -662,7 +676,8 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
   if (isJasaMenurun(pinjaman)) {
     // ---- JASA MENURUN: pokok tetap, jasa = persen × sisa pokok awal bulan ----
     angsuranPokok = Math.min(Number(pinjaman.angsuran_perbulan), sisaSebelumBayar);
-    jasaBulanIni = hitungJasaMenurun(pinjaman, tahun, bulan);
+    // dikurangi jasa bulan ini yang sudah dibayar manual, supaya tidak tertagih dua kali
+    jasaBulanIni = hitungJasaTertagih(pinjaman, tahun, bulan);
     totalBayar = angsuranPokok + jasaBulanIni;
   } else {
     // ---- DATA LAMA (jasa flat): porsi pokok & jasa proporsional ----
@@ -675,7 +690,8 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
     jasaBulanIni = totalBayar - angsuranPokok;
   }
 
-  const tanggalGenerate = new Date(tahun, bulan - 1, 10); // tanggal 10, sesuai batas bayar
+  const tanggalGenerate = opsi.tanggal || new Date(tahun, bulan - 1, 10); // tanggal 10, sesuai batas bayar
+  const tahunKas = tanggalGenerate.getFullYear(), bulanKas = tanggalGenerate.getMonth() + 1;
 
   const idAngsuran = generateId(SHEET.ANGSURAN, ID_PREFIX.ANGSURAN, 1, tahun, null);
 
@@ -690,7 +706,7 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
     jasa: jasaBulanIni,
     denda: 0,  // default 0 — hanya diisi manual untuk kasus khusus (keputusan v2)
     total_bayar: totalBayar,
-    keterangan: 'Generate otomatis — potong gaji',
+    keterangan: opsi.keterangan || 'Generate otomatis — potong gaji',
     user_input: getUserEmail(),
     timestamp: new Date(),
     status_lock: STATUS_LOCK.OPEN
@@ -700,8 +716,8 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
   // ---------- KAS MASUK ----------
   catatKasMasuk({
     tanggal: tanggalGenerate,
-    tahun: tahun,
-    bulan: bulan,
+    tahun: tahunKas,
+    bulan: bulanKas,
     kategori: 'angsuran',
     referensi: idAngsuran,
     keterangan: 'Angsuran pinjaman — ' + namaAnggota,
@@ -710,7 +726,7 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
 
   // ---------- JURNAL (BAGIAN 12 #5) ----------
   // Debit Kas (total_bayar) = Kredit Piutang (pokok) + Kredit Pendapatan Jasa (jasa)
-  catatJurnal(tanggalGenerate, tahun, bulan, idAngsuran,
+  catatJurnal(tanggalGenerate, tahunKas, bulanKas, idAngsuran,
     'Angsuran pinjaman — ' + namaAnggota,
     [
       { kode_akun: AKUN.KAS, debit: totalBayar, kredit: 0 },
@@ -752,7 +768,7 @@ function validateGenerateAngsuran(tahun, bulan) {
  */
 function cetakStrukPotongan(tahun, bulan) {
   tahun = tahun || getTahunAktif();
-  bulan = bulan || (new Date().getMonth() + 1);
+  bulan = bulan || periodeBawaan_().bulan;
 
   const angsuranBulanIni = getRowsByFilter(SHEET.ANGSURAN, function(row) {
     return Number(row.tahun) === Number(tahun) && Number(row.bulan) === Number(bulan) &&
@@ -1077,12 +1093,8 @@ function apiPinjamanAnggota(idAnggota) {
   const bulan = kini.getMonth() + 1;
   return pinjaman.map(function(p) {
     const menurun = isJasaMenurun(p);
-    // Jasa bulan ini sudah ditagih (ada angsuran bulan ini yang memuat jasa)?
-    const sudahDitagih = getRowsByFilter(SHEET.ANGSURAN, function(a) {
-      return String(a.id_pinjaman) === String(p.id_pinjaman) &&
-             a.status_lock !== STATUS_LOCK.VOID && Number(a.tahun) === tahun &&
-             Number(a.bulan) === bulan && Number(a.jasa) > 0;
-    }).length > 0;
+    // Jasa bulan ini yang belum dibayar (dibayar sebagian → tinggal sisanya)
+    const jasaSisa = menurun ? hitungJasaTertagih(p, tahun, bulan) : 0;
     return {
       id: p.id_pinjaman,
       keterangan: String(p.keterangan || ''),
@@ -1092,8 +1104,8 @@ function apiPinjamanAnggota(idAnggota) {
       sisa: getSisaPinjaman(p.id_pinjaman),
       metode: menurun ? 'menurun' : 'flat',
       jasaPersen: Number(p.jasa_persen) || 0,
-      jasaBulanIni: menurun && !sudahDitagih ? hitungJasaMenurun(p, tahun, bulan) : 0,
-      jasaSudahDitagih: sudahDitagih
+      jasaBulanIni: jasaSisa,
+      jasaSudahDitagih: menurun && jasaSisa === 0 && hitungJasaMenurun(p, tahun, bulan) > 0
     };
   });
 }
@@ -1239,6 +1251,185 @@ function inputAngsuranManual(data) {
       (lunas
         ? '🎉 Pinjaman ' + pinjaman.id_pinjaman + ' LUNAS!'
         : 'Sisa pinjaman sekarang: ' + formatRupiah(sisaBaru))
+  };
+}
+
+// ===== bayar_tagihan.js =====
+/**
+ * ============================================================
+ * BAYAR TAGIHAN BULANAN (TUNAI) — bayar_tagihan.js
+ * ============================================================
+ * Untuk anggota yang membayar tagihan bulanannya sendiri, tidak lewat potong
+ * gaji — boleh terlambat dan boleh beberapa bulan sekaligus.
+ *
+ * - Tagihan bulan yang dibayar menjadi LUNAS (tidak ikut dipotong lagi).
+ * - Kas & jurnal memakai tanggal uang DITERIMA; simpanan wajib & angsuran
+ *   tetap tercatat untuk bulan tagihannya.
+ * - Sukarela rutin masuk saldo pada bulan uang diterima, supaya jasa sukarela
+ *   tidak dihitung untuk bulan saat uangnya belum ada.
+ * ============================================================
+ */
+
+const AWALAN_BAYAR_TUNAI = 'Bayar tunai tagihan ';
+
+function tandaBayarTunai(tahun, bulan) {
+  return AWALAN_BAYAR_TUNAI + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun;
+}
+
+/** Angsuran yang melunasi tagihan bulannya: potong gaji/generate atau bayar tunai tagihan. */
+function isAngsuranTagihan(a) {
+  const ket = String(a.keterangan || '');
+  return ket.indexOf('Generate otomatis') === 0 || ket.indexOf(AWALAN_BAYAR_TUNAI) === 0;
+}
+
+/** Bagian tagihan satu anggota di satu bulan yang BELUM dibayar; null bila tidak ada. */
+function sisaTagihanAnggota_(id, tahun, bulan) {
+  const b = hitungTagihanBulanan(tahun, bulan, id).baris[0];
+  if (!b || b.selesai) return null;
+  const s = b.status_proses;
+  const r = {
+    pokok: s.pokok ? 0 : b.pokok, wajib: s.wajib ? 0 : b.wajib, sukarela: s.sukarela ? 0 : b.sukarela,
+    angsuran: s.angsuran ? 0 : b.angsuranPokok, jasa: s.angsuran ? 0 : b.jasa
+  };
+  r.jumlah = r.pokok + r.wajib + r.sukarela + r.angsuran + r.jasa;
+  return r.jumlah > 0 ? r : null;
+}
+
+/** Daftar bulan yang belum dibayar satu anggota: Januari s.d. bulan berjalan tahun buku aktif. */
+function apiTunggakan(id) {
+  requireRole(['admin', 'operator']);
+  MODE_SENYAP = true;
+  const anggota = getAnggota(id);
+  if (!anggota) throw new Error('Anggota tidak ditemukan.');
+  const periode = periodeBawaan_(), kini = new Date();
+  validateTahunAktif(periode.tahun);
+  const masuk = anggota.tanggal_masuk ? new Date(anggota.tanggal_masuk) : null;
+  const daftar = [];
+  for (let b = 1; b <= periode.bulan; b++) {
+    // sebelum menjadi anggota (atau mendaftar setelah tgl 10) belum ada tagihan
+    if (masuk && !isNaN(masuk.getTime()) && masuk >= new Date(periode.tahun, b - 1, 11)) continue;
+    const r = sisaTagihanAnggota_(String(id), periode.tahun, b);
+    if (!r) continue;
+    r.bulan = b;
+    r.nama = NAMA_BULAN_PANJANG[b - 1] + ' ' + periode.tahun;
+    r.terlambat = periode.tahun < kini.getFullYear() || b < kini.getMonth() + 1;
+    daftar.push(r);
+  }
+  return { tahun: periode.tahun, nama: String(anggota.nama), bulan: daftar };
+}
+
+/** Bukukan tagihan bulan-bulan terpilih (urut dari yang terlama). Dipanggil dalam mode tulis massal. */
+function bukukanTagihanTunai_(id, tahun, daftarBulan, terima, catatan) {
+  const hasil = { baris: [], total: 0, idPertama: '', jumlahTransaksi: 0 };
+  daftarBulan.forEach(function(bulan) {
+    const nama = NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun;
+    const r = sisaTagihanAnggota_(id, tahun, bulan);
+    if (!r) throw new Error('Tagihan ' + nama + ' sudah dibayar. Pilih ulang nama anggota untuk memuat data terbaru.');
+    const ket = tandaBayarTunai(tahun, bulan) + catatan;
+    const catat = function(idTransaksi) {
+      hasil.idPertama = hasil.idPertama || String(idTransaksi);
+      hasil.jumlahTransaksi++;
+    };
+    ['pokok', 'wajib', 'sukarela'].forEach(function(jenis) {
+      if (!r[jenis]) return;
+      catat(inputSetoranSimpanan({ id_anggota: id, jenis_simpanan: jenis, jumlah_setoran: r[jenis],
+        tanggal: terima, keterangan: ket,
+        bulan_tagihan: jenis === 'sukarela' ? null : bulan }).id_transaksi);
+    });
+    if (r.angsuran + r.jasa > 0) {
+      getPinjamanAktif(id).forEach(function(p) {
+        const a = rincianAngsuranBulan(p, tahun, bulan);
+        if (!a || a.sudah || a.baru || a.pokok + a.jasa === 0) return;
+        catat(generateSatuAngsuran(p, tahun, bulan, { tanggal: terima, keterangan: ket }));
+      });
+    }
+    r.bulan = bulan; r.nama = nama;
+    hasil.baris.push(r);
+    hasil.total += r.jumlah;
+  });
+  return hasil;
+}
+
+/**
+ * Bayar tagihan satu anggota untuk satu atau beberapa bulan.
+ * @param {Object} d { id_anggota, bulan: [10, 11], tanggal: 'yyyy-mm-dd', keterangan, simpan, total }
+ *   simpan=false → hanya menghitung (tidak ada yang ditulis). Jasa bulan berikutnya bisa lebih
+ *   kecil bila bulan sebelumnya ikut dibayar, jadi totalnya selalu dihitung dari sini.
+ *   total = angka yang dilihat petugas; bila sudah berubah, pembayaran ditolak.
+ */
+function apiBayarTagihan(d) {
+  requireRole(['admin', 'operator']);
+  MODE_SENYAP = true;
+  const id = String(d && d.id_anggota || ''), anggota = getAnggota(id);
+  if (!anggota) throw new Error('Anggota tidak ditemukan.');
+  const periode = periodeBawaan_(), tahun = periode.tahun;
+  validateTahunAktif(tahun);
+
+  const dipilih = {};
+  (d.bulan || []).forEach(function(b) { dipilih[Number(b)] = true; });
+  const daftarBulan = Object.keys(dipilih).map(Number).sort(function(a, b) { return a - b; });
+  if (!daftarBulan.length) throw new Error('Pilih minimal satu bulan yang dibayar.');
+  daftarBulan.forEach(function(b) {
+    if (!(b >= 1 && b <= periode.bulan)) throw new Error('Bulan yang dipilih belum bisa dibayar.');
+  });
+
+  // ---------- TANGGAL UANG DITERIMA ----------
+  const kini = new Date();
+  let terima = kini;
+  if (d.tanggal) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d.tanggal));
+    if (!m) throw new Error('Tanggal diterima tidak valid.');
+    terima = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
+    const besok = new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() + 1);
+    if (terima >= besok) throw new Error('Tanggal diterima tidak boleh setelah hari ini.');
+    if (terima.getFullYear() < tahun) throw new Error('Tanggal diterima harus di tahun ' + tahun + ' atau sesudahnya.');
+  }
+  let catatan = d.keterangan ? ' — ' + String(d.keterangan).trim() : '';
+  if (terima.getFullYear() > tahun) {
+    // Tagihan tahun lama dibayar awal tahun baru sebelum tutup buku → masuk buku per 31 Desember
+    catatan += ' — diterima ' + formatTgl(terima);
+    terima = new Date(tahun, 11, 31, 12);
+  }
+
+  if (!d.simpan) {
+    mulaiTulisMassal();
+    try { return bukukanTagihanTunai_(id, tahun, daftarBulan, terima, catatan); }
+    finally { batalTulisMassal(); }
+  }
+
+  const h = denganTulisMassal(function() {
+    const x = bukukanTagihanTunai_(id, tahun, daftarBulan, terima, catatan);
+    if (!(Math.abs(x.total - Number(d.total)) < 1)) {
+      throw new Error('Tagihannya sudah berubah menjadi ' + formatRupiah(x.total) +
+        '. Pilih ulang nama anggota, lalu periksa lagi.');
+    }
+    return x;
+  });
+  logAktivitas('INSERT', SHEET.SIMPANAN, 'BAYAR-TAGIHAN-' + id, null,
+    { bulan: daftarBulan, tahun: tahun, total: h.total, transaksi: h.jumlahTransaksi });
+
+  const namaBulan = h.baris.map(function(b) { return b.nama; }).join(', ');
+  const rincian = [];
+  h.baris.forEach(function(b) {
+    const singkat = NAMA_BULAN_PANJANG[b.bulan - 1].slice(0, 3) + ' ';
+    [['Simp. pokok', b.pokok], ['Simp. wajib', b.wajib], ['Simp. sukarela', b.sukarela],
+     ['Angsuran', b.angsuran], ['Jasa', b.jasa]].forEach(function(x) {
+      if (x[1] > 0) rincian.push({ l: singkat + x[0], v: x[1], rp: true });
+    });
+  });
+  const pinjaman = getPinjamanAktif(id);
+  return {
+    pesan: '✅ Tagihan ' + namaBulan + ' dari ' + anggota.nama + ' lunas: ' + formatRupiah(h.total) + '.',
+    struk: {
+      judul: 'BUKTI BAYAR TAGIHAN BULANAN',
+      no: h.idPertama + (h.jumlahTransaksi > 1 ? ' (+' + (h.jumlahTransaksi - 1) + ')' : ''),
+      tanggal: formatTgl(terima), nama: String(anggota.nama), id_anggota: id,
+      rincian: rincian, utama: { l: 'TOTAL BAYAR', v: h.total },
+      rincian2: h.baris.some(function(b) { return b.angsuran > 0; }) ? [{ l: 'Sisa pinjaman', rp: true,
+        v: pinjaman.reduce(function(s, p) { return s + getSisaPinjaman(p.id_pinjaman); }, 0) }] : [],
+      catatan: 'Tagihan ' + namaBulan + catatan,
+      petugas: namaPetugas(getUserEmail()), dicetak: formatTgl(new Date(), 'dd/MM/yyyy HH:mm'), batal: false
+    }
   };
 }
 
@@ -1489,6 +1680,17 @@ function getTahunAktif() {
   return aktif ? Number(aktif.tahun) : null;
 }
 
+/**
+ * Bulan kerja bawaan (dipakai bila pengguna belum memilih bulan).
+ * Tahun buku aktif = tahun kalender → bulan berjalan. Awal Januari saat tahun lalu belum
+ * ditutup → Desember tahun aktif, BUKAN Januari tahun lalu.
+ */
+function periodeBawaan_() {
+  const kini = new Date(), tahun = getTahunAktif() || kini.getFullYear();
+  const bulan = tahun < kini.getFullYear() ? 12 : tahun > kini.getFullYear() ? 1 : kini.getMonth() + 1;
+  return { tahun: tahun, bulan: bulan };
+}
+
 // ============================================================
 // NOMINAL SIMPANAN (diatur per tahun buku di halaman Pengaturan)
 // ============================================================
@@ -1546,13 +1748,18 @@ function getNominalSimpanan(tahun) {
  */
 function validateTahunAktif(tahun) {
   const setting = getSettingRAT(tahun);
+  const aktif = getTahunAktif();
+  if (aktif && Number(tahun) > aktif) {
+    throw new Error('Tahun buku ' + tahun + ' belum dibuka karena tahun ' + aktif + ' belum ditutup. ' +
+      'Admin perlu menutup buku ' + aktif + ' dulu: Pengaturan → Koperasi & Tahun Buku → Tutup Buku.');
+  }
   if (!setting) {
     throw new Error('Setting RAT untuk tahun ' + tahun + ' belum ada. ' +
-      'Isi dulu di sheet setting_rat.');
+      'Isi dulu di Pengaturan → Koperasi & Tahun Buku → Tahun Buku & RAT.');
   }
   if (setting.status_aktif !== true) {
-    throw new Error('Tahun ' + tahun + ' sudah ditutup (LOCKED). ' +
-      'Input transaksi baru ditolak.');
+    throw new Error('Tahun ' + tahun + ' sudah ditutup, jadi transaksinya tidak bisa ' +
+      'ditambah atau diubah lagi.');
   }
   return setting;
 }
@@ -2350,6 +2557,18 @@ function hitungJasaMenurun(pinjaman, tahun, bulan) {
   return Math.round(dasar * Number(pinjaman.jasa_persen || 0) / 100);
 }
 
+/**
+ * Jasa bulan itu yang masih harus ditagih lewat potong gaji/generate:
+ * jasa menurun dikurangi jasa yang sudah dibayar manual di bulan yang sama.
+ */
+function hitungJasaTertagih(pinjaman, tahun, bulan) {
+  const dibayar = getRowsByFilter(SHEET.ANGSURAN, function(a) {
+    return String(a.id_pinjaman) === String(pinjaman.id_pinjaman) && a.status_lock !== STATUS_LOCK.VOID &&
+           Number(a.tahun) === Number(tahun) && Number(a.bulan) === Number(bulan);
+  }).reduce(function(s, a) { return s + (Number(a.jasa) || 0); }, 0);
+  return Math.max(0, hitungJasaMenurun(pinjaman, tahun, bulan) - dibayar);
+}
+
 /** Angsuran pokok per bulan: dibulatkan KE ATAS ke ribuan (angsuran terakhir lebih kecil). */
 function hitungAngsuranPokok(total, tenor) {
   return Math.ceil(Number(total) / Number(tenor) / 1000) * 1000;
@@ -2535,6 +2754,16 @@ function apiSettingSimpan(d) {
   const tahun = Number(d.tahun);
   if (!tahun || tahun < 2020 || tahun > 2100) throw new Error('Tahun tidak valid.');
 
+  [['jasa_sukarela', 'Jasa sukarela'], ['jasa_pinjaman', 'Jasa pinjaman']].forEach(function(x) {
+    const v = d[x[0]], n = Number(v);
+    if (v === undefined || v === null || v === '' || !(n >= 0 && n <= 100)) {
+      throw new Error(x[1] + ' harus diisi angka 0–100 (%).');
+    }
+  });
+  if (!(Number(d.pajak_persen || 0) >= 0 && Number(d.pajak_persen || 0) <= 100)) {
+    throw new Error('Pajak harus diisi angka 0–100 (%).');
+  }
+
   pastikanKolomAlokasi();
   const calon = {
     jasa_sukarela: Number(d.jasa_sukarela), jasa_pinjaman: Number(d.jasa_pinjaman),
@@ -2576,8 +2805,9 @@ function apiCekTutupBuku() {
   requireRole(['admin']);
   MODE_SENYAP = true;
   const tahun = getTahunAktif();
-  if (!tahun) return { tahun: null, masalah: ['Tidak ada tahun aktif di setting_rat.'] };
-  return { tahun: tahun, masalah: cekKesiapanTutupBuku(tahun) };
+  if (!tahun) return { tahun: null, masalah: ['Tidak ada tahun aktif di setting_rat.'], peringatan: [] };
+  const masalah = cekKesiapanTutupBuku(tahun);
+  return { tahun: tahun, masalah: masalah, peringatan: peringatanTutupBuku(tahun) };
 }
 
 /** Eksekusi tutup buku. Wajib menyertakan tahun yang diketik pengguna. */
@@ -2893,9 +3123,8 @@ function apiImportPinjamanMigrasi(d) {
  *                          status bulan itu; yang saldonya 0 tetap dilewati)
  */
 function hitungJasaSukarelaBulanan(tahun, bulan, opsi) {
-  const sekarang = new Date();
   tahun = tahun || getTahunAktif();
-  bulan = bulan || (sekarang.getMonth() + 1);
+  bulan = bulan || periodeBawaan_().bulan;
 
   const setting = validateTahunAktif(tahun);
   pastikanKolomJasaSukarela();
@@ -3075,9 +3304,8 @@ function hitungJasaSukarelaAnggota(idAnggota, tahun, bulan, setting) {
  * @param {number} [bulan]  default: bulan berjalan sekarang
  */
 function postingJasaSukarela(tahun, bulan) {
-  const sekarang = new Date();
   tahun = tahun || getTahunAktif();
-  bulan = bulan || (sekarang.getMonth() + 1);
+  bulan = bulan || periodeBawaan_().bulan;
 
   validateTahunAktif(tahun);
 
@@ -3458,6 +3686,68 @@ function inputPenyusutan(d) {
 }
 
 // ============================================================
+// PEMBATALAN (dipanggil apiVoidTransaksi, khusus admin)
+// ============================================================
+
+/** Batalkan satu pengeluaran / pemasukan lain (baris kas OPEN): kas & jurnal dibalik. */
+function voidKasLangsung_(idKas, alasan, profil) {
+  if (!String(alasan || '').trim()) throw new Error('Alasan pembatalan wajib diisi.');
+  const row = getRowByField(SHEET.KAS, 'id_kas', idKas);
+  if (!row || ['operasional', 'pendapatan_lain'].indexOf(String(row.kategori)) === -1) {
+    throw new Error('Pengeluaran/pemasukan ' + idKas + ' tidak ditemukan.');
+  }
+  if (row.status_lock !== STATUS_LOCK.OPEN) {
+    throw new Error(row.status_lock === STATUS_LOCK.VOID ? 'Transaksi ini sudah dibatalkan.'
+      : 'Transaksi ini sudah dikunci tutup buku.');
+  }
+  validateTahunAktif(Number(row.tahun));
+  // Pembelian inventaris yang sudah disusutkan: nilai bukunya tidak boleh jadi minus
+  if (String(row.referensi) === '111') {
+    const nilaiBuku = hitungNeraca(Number(row.tahun)).aktivaTetap.reduce(function(s, r) { return s + r.nilai; }, 0);
+    if (Number(row.keluar) > nilaiBuku) {
+      throw new Error('Inventaris ini sudah disusutkan. Batalkan dulu penyusutannya (daftar di bawah Mutasi Kas).');
+    }
+  }
+  denganTulisMassal(function() {
+    updateRowByRowNumber(SHEET.KAS, row.__row, { status_lock: STATUS_LOCK.VOID,
+      keterangan: (row.keterangan ? row.keterangan + ' | ' : '') + 'VOID: ' + alasan });
+    if (!buatJurnalBalik(idKas, alasan)) throw new Error('Jurnal ' + idKas + ' tidak ditemukan. Tidak ada yang diubah.');
+  });
+  logAktivitas('VOID', SHEET.KAS, idKas, null, { nominal: Number(row.keluar) || Number(row.masuk) || 0,
+    alasan: alasan, oleh: profil.email });
+  return '✅ ' + (row.kategori === 'operasional' ? 'Pengeluaran ' : 'Pemasukan ') + idKas +
+    ' dibatalkan. Kas & jurnal sudah dibalik.\nSaldo kas: ' + formatRupiah(getSaldoKas());
+}
+
+/** Penyusutan tahun itu yang masih berlaku (jurnal SUSUT-… yang belum dibalik). */
+function daftarPenyusutan_(tahun) {
+  const peta = {};
+  getRowsByFilter(SHEET.JURNAL, function(j) {
+    return Number(j.tahun) === Number(tahun) && String(j.kode_akun) === AKUN.BEBAN_PENYUSUTAN &&
+      /^(VOID-)*SUSUT-/.test(String(j.referensi));
+  }).forEach(function(j) {
+    const id = String(j.referensi).replace(/^(VOID-)+/, '');
+    const p = peta[id] = peta[id] || { id: id, tgl: '', keterangan: '', nominal: 0 };
+    p.nominal += (Number(j.debit) || 0) - (Number(j.kredit) || 0);
+    if (String(j.referensi) === id) { p.tgl = formatTgl(j.tanggal); p.keterangan = String(j.keterangan || ''); }
+  });
+  return Object.keys(peta).map(function(k) { return peta[k]; })
+    .filter(function(p) { return Math.abs(p.nominal) >= 1; });
+}
+
+function voidPenyusutan_(id, alasan, profil) {
+  if (!String(alasan || '').trim()) throw new Error('Alasan pembatalan wajib diisi.');
+  const m = /^SUSUT-(\d{4})-/.exec(String(id));
+  if (!m) throw new Error('Penyusutan tidak ditemukan.');
+  validateTahunAktif(Number(m[1]));
+  const p = daftarPenyusutan_(Number(m[1])).find(function(x) { return x.id === String(id); });
+  if (!p) throw new Error('Penyusutan tidak ditemukan atau sudah dibatalkan.');
+  buatJurnalBalik(id, alasan);
+  logAktivitas('VOID', SHEET.JURNAL, id, null, { nominal: p.nominal, alasan: alasan, oleh: profil.email });
+  return '✅ Penyusutan ' + formatRupiah(p.nominal) + ' dibatalkan. Jurnal sudah dibalik.';
+}
+
+// ============================================================
 // API UNTUK APLIKASI WEB
 // ============================================================
 
@@ -3523,6 +3813,10 @@ function apiMutasiKas(f) {
   return {
     tahun: tahun, bulan: bulan,
     rows: daftar,
+    penyusutan: daftarPenyusutan_(tahun).filter(function(p) {
+      return bulan === 0 || Number(p.tgl.slice(3, 5)) === bulan;
+    }),
+    tahunTerbuka: tahun === getTahunAktif(),
     totMasuk: totMasuk, totKeluar: totKeluar,
     saldoKasTotal: getSaldoKas()
   };
@@ -4528,244 +4822,4 @@ function apiLapSHU(f) {
   return { tahun: tahun, alokasi: hitungAlokasiDana(tahun), baris: daftarSHUAnggota(tahun),
     shuSimpananPersen: Number(setting.shu_simpanan), shuJasaPersen: Number(setting.shu_jasa),
     profil: getProfilKoperasi(), tanggalTtd: tglTtd(new Date(tahun, 11, 31)) };
-}
-
-// ===== log_email_backup.js =====
-/**
- * ============================================================
- * LOG_EMAIL_BACKUP.GS — Log Aktivitas, Pengingat Email, Backup
- * Koperasi App
- * ============================================================
- *
- * TIGA FITUR DALAM SATU FILE:
- *
- * 1. apiLogAktivitas — penampil log untuk halaman "Log" di
- *    aplikasi (khusus admin). Data dari sheet log_aktivitas.
- *
- * 2. PENGINGAT EMAIL OTOMATIS — satu trigger harian mengecek
- *    tanggal:
- *      • Tgl 10: jika angsuran bulan ini BELUM digenerate →
- *        email pengingat ke semua admin
- *      • Tgl 25: jika jasa sukarela bulan ini BELUM diposting →
- *        email pengingat ke semua admin
- *
- * 3. BACKUP OTOMATIS — setiap tanggal 1, salinan spreadsheet
- *    disimpan ke folder "Backup Koperasi" di Drive pemilik.
- *
- * ⚙️ AKTIVASI (SEKALI SAJA, dari editor Apps Script):
- *    Pilih fungsi `pasangTugasHarian` di dropdown → Run.
- *    Trigger harian jam 06.00–07.00 akan terpasang otomatis.
- *    Untuk mematikan: jalankan `hapusTugasHarian`.
- * ============================================================
- */
-
-// ============================================================
-// 1. PENAMPIL LOG AKTIVITAS (khusus admin)
-// ============================================================
-
-/**
- * @param {Object} f { aksi: 'SEMUA'|'INSERT'|..., limit: 50|100|200 }
- */
-function apiLogAktivitas(f) {
-  requireRole(['admin']);
-  MODE_SENYAP = true;
-
-  const aksi = (f && f.aksi) || 'SEMUA';
-  const limit = Number((f && f.limit) || 100);
-
-  let rows = sheetToObjects(SHEET.LOG);
-  if (aksi !== 'SEMUA') {
-    rows = rows.filter(function(r) { return r.aksi === aksi; });
-  }
-
-  // Terbaru di atas, potong sesuai limit
-  rows = rows.slice(-limit).reverse();
-
-  return rows.map(function(r) {
-    let ringkas = '';
-    try {
-      const d = r.data_baru ? JSON.parse(r.data_baru) : null;
-      if (d) {
-        ringkas = Object.keys(d).slice(0, 3).map(function(k) {
-          return k + ': ' + String(d[k]).substring(0, 30);
-        }).join(' · ');
-      }
-    } catch (e) { ringkas = String(r.data_baru || '').substring(0, 60); }
-
-    return {
-      waktu: r.timestamp
-        ? Utilities.formatDate(new Date(r.timestamp),
-            Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm')
-        : '',
-      user: String(r.user || '').split('@')[0],
-      aksi: r.aksi,
-      sheet: r.sheet_target,
-      ref: r.id_referensi,
-      ringkas: ringkas
-    };
-  });
-}
-
-// ============================================================
-// 2 & 3. TUGAS HARIAN: PENGINGAT + BACKUP
-// ============================================================
-
-/** Folder Drive tempat cadangan (bisa diatur di identitas_lokal.js → folder_backup). */
-function namaFolderBackup_() {
-  const lokal = typeof identitasLokal_ === 'function' ? identitasLokal_() : {};
-  return lokal.folder_backup || 'Backup Koperasi ' + getProfilKoperasi().nama_koperasi.replace(/"/g, '');
-}
-
-/** Dipanggil trigger setiap pagi. Mengecek tanggal & bertindak. */
-function tugasHarian(e) {
-  // Trigger waktu mengirim event berisi triggerUid milik proyek ini.
-  // Panggilan lain (mis. dari browser) wajib lolos penjaga akses.
-  const dariTrigger = !!(e && e.triggerUid) && ScriptApp.getProjectTriggers()
-    .some(function(t) { return String(t.getUniqueId()) === String(e.triggerUid); });
-  if (dariTrigger) __AKSES_PUBLIK = true; else pastikanAksesData();
-
-  const kini = new Date();
-  const tanggal = kini.getDate();
-
-  try {
-    bersihkanSesiKedaluwarsa();   // buang token login yang sudah lewat masa
-    if (tanggal === 1) backupSpreadsheet();
-    if (tanggal === 10) pengingatAngsuran();
-    if (tanggal === 25) pengingatJasa();
-  } catch (e) {
-    // Kirim error ke pemilik supaya tidak diam-diam gagal
-    MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
-      '⚠️ Tugas harian koperasi GAGAL',
-      'Terjadi error pada tugas harian tanggal ' + kini + ':\n\n' + e.message);
-  }
-}
-
-/** Email semua admin aktif. */
-function kirimKeAdmin(judul, isi) {
-  pastikanAksesData();
-  pastikanSheetPengguna();
-  const adminList = sheetToObjects(SHEET_PENGGUNA).filter(function(u) {
-    return peranPengguna_(u) === 'admin' && penggunaAktif_(u);
-  });
-  if (adminList.length === 0) return;
-
-  adminList.forEach(function(u) {
-    MailApp.sendEmail(String(u.email), judul,
-      'Assalamu\u2019alaikum / Selamat pagi,\n\n' + isi +
-      '\n\n—\nPesan otomatis dari aplikasi Koperasi ' + getProfilKoperasi().nama_koperasi.replace(/"/g, '') + '.');
-  });
-}
-
-/** Tgl 10: ingatkan generate angsuran JIKA belum dilakukan bulan ini. */
-function pengingatAngsuran() {
-  const kini = new Date();
-  const tahun = kini.getFullYear(), bulan = kini.getMonth() + 1;
-
-  const sudah = getRowsByFilter(SHEET.ANGSURAN, function(r) {
-    return Number(r.tahun) === tahun && Number(r.bulan) === bulan &&
-           r.status_lock !== STATUS_LOCK.VOID;
-  });
-  if (sudah.length > 0) return; // sudah digenerate → tidak perlu mengingatkan
-
-  const pinjamanAktif = getRowsByFilter(SHEET.PINJAMAN, function(p) {
-    return p.status === 'aktif' && p.status_lock !== STATUS_LOCK.VOID;
-  });
-  if (pinjamanAktif.length === 0) return; // tidak ada yang perlu ditagih
-
-  kirimKeAdmin('🔔 Pengingat: Generate Angsuran bulan ' + bulan + '/' + tahun,
-    'Hari ini tanggal 10 — waktunya proses angsuran bulanan.\n\n' +
-    'Angsuran bulan ' + bulan + '/' + tahun + ' BELUM digenerate, padahal ada ' +
-    pinjamanAktif.length + ' pinjaman aktif.\n\n' +
-    'Buka aplikasi → menu Bulanan → Tagihan & potong gaji → Tampilkan, cetak slip & daftar ' +
-    'tagihan untuk bendahara gaji, lalu klik "Proses Potong Gaji" setelah gaji dipotong.');
-}
-
-/** Tgl 25: ingatkan hitung+posting jasa JIKA belum diposting bulan ini. */
-function pengingatJasa() {
-  const kini = new Date();
-  const tahun = kini.getFullYear(), bulan = kini.getMonth() + 1;
-
-  const sudahPosted = getRowsByFilter(SHEET.JASA_SUKARELA, function(r) {
-    return Number(r.tahun) === tahun && Number(r.bulan) === bulan &&
-           r.status_posting === 'POSTED';
-  });
-  if (sudahPosted.length > 0) return;
-
-  const masihDraft = getRowsByFilter(SHEET.JASA_SUKARELA, function(r) {
-    return Number(r.tahun) === tahun && Number(r.bulan) === bulan &&
-           r.status_posting === 'DRAFT';
-  });
-
-  kirimKeAdmin('🔔 Pengingat: Jasa Sukarela bulan ' + bulan + '/' + tahun,
-    'Hari ini tanggal 25 — waktunya proses jasa sukarela akhir bulan.\n\n' +
-    (masihDraft.length > 0
-      ? 'Ada ' + masihDraft.length + ' baris jasa berstatus DRAFT yang belum ' +
-        'diposting. Periksa angkanya lalu klik "Posting Jasa (Kunci)".'
-      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Bulanan → ' +
-        '"Hitung jasa sukarela", periksa hasilnya, lalu "Posting & kunci".'));
-}
-
-/** Tgl 1: salin spreadsheet ke folder backup di Drive. */
-function backupSpreadsheet() {
-  pastikanAksesData();
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const fileAsli = DriveApp.getFileById(ss.getId());
-
-  // Cari / buat folder backup
-  let folder;
-  const cari = DriveApp.getFoldersByName(namaFolderBackup_());
-  folder = cari.hasNext() ? cari.next() : DriveApp.createFolder(namaFolderBackup_());
-
-  const stempel = Utilities.formatDate(new Date(),
-    Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const namaBackup = 'BACKUP ' + stempel + ' — ' + ss.getName();
-
-  fileAsli.makeCopy(namaBackup, folder);
-
-  // Rapikan: simpan maksimal 12 backup terakhir, hapus yang lebih tua
-  const semua = [];
-  const iter = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
-  while (iter.hasNext()) semua.push(iter.next());
-  semua.sort(function(a, b) { return b.getDateCreated() - a.getDateCreated(); });
-  for (let i = 12; i < semua.length; i++) semua[i].setTrashed(true);
-
-  kirimKeAdmin('💾 Backup bulanan berhasil — ' + stempel,
-    'Salinan spreadsheet koperasi berhasil dibuat:\n"' + namaBackup + '"\n\n' +
-    'Lokasi: folder Drive "' + namaFolderBackup_() + '" milik pemilik sistem.\n' +
-    'Sistem menyimpan 12 backup terakhir; yang lebih lama dihapus otomatis.');
-}
-
-// ============================================================
-// PASANG / HAPUS TRIGGER (jalankan dari editor, sekali saja)
-// ============================================================
-
-function pasangTugasHarian() {
-  pastikanAksesData();
-  // Hindari trigger dobel
-  hapusTugasHarian();
-
-  ScriptApp.newTrigger('tugasHarian')
-    .timeBased()
-    .everyDays(1)
-    .atHour(6)     // antara jam 06.00–07.00
-    .create();
-
-  Logger.log('✅ Trigger harian terpasang (jam 06.00–07.00).');
-  Logger.log('Tgl 1: backup | Tgl 10: pengingat angsuran | Tgl 25: pengingat jasa.');
-}
-
-function hapusTugasHarian() {
-  pastikanAksesData();
-  ScriptApp.getProjectTriggers().forEach(function(t) {
-    if (t.getHandlerFunction() === 'tugasHarian') ScriptApp.deleteTrigger(t);
-  });
-  Logger.log('Trigger tugasHarian (jika ada) sudah dihapus.');
-}
-
-/** Tes manual dari editor: paksa kirim pengingat & backup sekarang. */
-function test_tugasHarian_paksa() {
-  Logger.log('Menguji backup…'); backupSpreadsheet();
-  Logger.log('Menguji pengingat angsuran…'); pengingatAngsuran();
-  Logger.log('Menguji pengingat jasa…'); pengingatJasa();
-  Logger.log('✅ Selesai. Cek email admin & folder Drive "' + namaFolderBackup_() + '".');
 }

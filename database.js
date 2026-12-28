@@ -545,6 +545,18 @@ function hitungJasaMenurun(pinjaman, tahun, bulan) {
   return Math.round(dasar * Number(pinjaman.jasa_persen || 0) / 100);
 }
 
+/**
+ * Jasa bulan itu yang masih harus ditagih lewat potong gaji/generate:
+ * jasa menurun dikurangi jasa yang sudah dibayar manual di bulan yang sama.
+ */
+function hitungJasaTertagih(pinjaman, tahun, bulan) {
+  const dibayar = getRowsByFilter(SHEET.ANGSURAN, function(a) {
+    return String(a.id_pinjaman) === String(pinjaman.id_pinjaman) && a.status_lock !== STATUS_LOCK.VOID &&
+           Number(a.tahun) === Number(tahun) && Number(a.bulan) === Number(bulan);
+  }).reduce(function(s, a) { return s + (Number(a.jasa) || 0); }, 0);
+  return Math.max(0, hitungJasaMenurun(pinjaman, tahun, bulan) - dibayar);
+}
+
 /** Angsuran pokok per bulan: dibulatkan KE ATAS ke ribuan (angsuran terakhir lebih kecil). */
 function hitungAngsuranPokok(total, tenor) {
   return Math.ceil(Number(total) / Number(tenor) / 1000) * 1000;

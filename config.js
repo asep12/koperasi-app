@@ -244,6 +244,17 @@ function getTahunAktif() {
   return aktif ? Number(aktif.tahun) : null;
 }
 
+/**
+ * Bulan kerja bawaan (dipakai bila pengguna belum memilih bulan).
+ * Tahun buku aktif = tahun kalender → bulan berjalan. Awal Januari saat tahun lalu belum
+ * ditutup → Desember tahun aktif, BUKAN Januari tahun lalu.
+ */
+function periodeBawaan_() {
+  const kini = new Date(), tahun = getTahunAktif() || kini.getFullYear();
+  const bulan = tahun < kini.getFullYear() ? 12 : tahun > kini.getFullYear() ? 1 : kini.getMonth() + 1;
+  return { tahun: tahun, bulan: bulan };
+}
+
 // ============================================================
 // NOMINAL SIMPANAN (diatur per tahun buku di halaman Pengaturan)
 // ============================================================
@@ -301,13 +312,18 @@ function getNominalSimpanan(tahun) {
  */
 function validateTahunAktif(tahun) {
   const setting = getSettingRAT(tahun);
+  const aktif = getTahunAktif();
+  if (aktif && Number(tahun) > aktif) {
+    throw new Error('Tahun buku ' + tahun + ' belum dibuka karena tahun ' + aktif + ' belum ditutup. ' +
+      'Admin perlu menutup buku ' + aktif + ' dulu: Pengaturan → Koperasi & Tahun Buku → Tutup Buku.');
+  }
   if (!setting) {
     throw new Error('Setting RAT untuk tahun ' + tahun + ' belum ada. ' +
-      'Isi dulu di sheet setting_rat.');
+      'Isi dulu di Pengaturan → Koperasi & Tahun Buku → Tahun Buku & RAT.');
   }
   if (setting.status_aktif !== true) {
-    throw new Error('Tahun ' + tahun + ' sudah ditutup (LOCKED). ' +
-      'Input transaksi baru ditolak.');
+    throw new Error('Tahun ' + tahun + ' sudah ditutup, jadi transaksinya tidak bisa ' +
+      'ditambah atau diubah lagi.');
   }
   return setting;
 }

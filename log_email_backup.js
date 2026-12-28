@@ -123,6 +123,13 @@ function kirimKeAdmin(judul, isi) {
   });
 }
 
+/** Awal tahun: tahun lalu belum ditutup → pekerjaan bulan ini belum bisa dibukukan. */
+function catatanTutupBuku_(tahun) {
+  const aktif = getTahunAktif();
+  return aktif && aktif < tahun ? 'Tutup buku tahun ' + aktif + ' dulu (Pengaturan → Koperasi & Tahun Buku → ' +
+    'Tutup Buku). Sebelum itu, transaksi ' + tahun + ' belum bisa dibukukan.\n\n' : '';
+}
+
 /** Tgl 10: ingatkan generate angsuran JIKA belum dilakukan bulan ini. */
 function pengingatAngsuran() {
   const kini = new Date();
@@ -140,7 +147,7 @@ function pengingatAngsuran() {
   if (pinjamanAktif.length === 0) return; // tidak ada yang perlu ditagih
 
   kirimKeAdmin('🔔 Pengingat: Generate Angsuran bulan ' + bulan + '/' + tahun,
-    'Hari ini tanggal 10 — waktunya proses angsuran bulanan.\n\n' +
+    'Hari ini tanggal 10 — waktunya proses angsuran bulanan.\n\n' + catatanTutupBuku_(tahun) +
     'Angsuran bulan ' + bulan + '/' + tahun + ' BELUM digenerate, padahal ada ' +
     pinjamanAktif.length + ' pinjaman aktif.\n\n' +
     'Buka aplikasi → menu Bulanan → Tagihan & potong gaji → Tampilkan, cetak slip & daftar ' +
@@ -164,7 +171,7 @@ function pengingatJasa() {
   });
 
   kirimKeAdmin('🔔 Pengingat: Jasa Sukarela bulan ' + bulan + '/' + tahun,
-    'Hari ini tanggal 25 — waktunya proses jasa sukarela akhir bulan.\n\n' +
+    'Hari ini tanggal 25 — waktunya proses jasa sukarela akhir bulan.\n\n' + catatanTutupBuku_(tahun) +
     (masihDraft.length > 0
       ? 'Ada ' + masihDraft.length + ' baris jasa berstatus DRAFT yang belum ' +
         'diposting. Periksa angkanya lalu klik "Posting Jasa (Kunci)".'

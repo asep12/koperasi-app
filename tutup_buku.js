@@ -45,13 +45,25 @@ function cekKesiapanTutupBuku(tahunLama) {
     masalah.push('Tahun ' + tahunLama + ' tidak berstatus aktif — mungkin sudah ditutup?');
   }
 
+  // 1b. Tahunnya harus sudah berakhir (sesudah ditutup, transaksi tahun itu tidak bisa masuk lagi)
+  if (new Date() < new Date(tahunBaru, 0, 1)) {
+    masalah.push('Tahun ' + tahunLama + ' belum berakhir. Tutup buku baru bisa dilakukan mulai 1 Januari ' +
+      tahunBaru + '.');
+  }
+
+  // 1c. Pengajuan pengambilan harus diputuskan dulu
+  const menunggu = getDaftarPending().length;
+  if (menunggu > 0) {
+    masalah.push('Masih ada ' + menunggu + ' pengajuan pengambilan yang menunggu persetujuan. ' +
+      'Tolak dulu di Beranda, lalu ajukan lagi setelah tutup buku.');
+  }
+
   // 2. Setting tahun BARU harus sudah dibuat (hasil keputusan RAT)
   const settingBaru = getSettingRAT(tahunBaru);
   if (!settingBaru) {
     masalah.push('Setting RAT tahun ' + tahunBaru + ' BELUM dibuat. ' +
-      'Tambahkan baris tahun ' + tahunBaru + ' di sheet setting_rat ' +
-      '(isi sesuai keputusan RAT, status_aktif = FALSE dulu — ' +
-      'nanti diaktifkan otomatis oleh proses tutup buku).');
+      'Buat dulu di Pengaturan → Koperasi & Tahun Buku → Tahun Buku & RAT ' +
+      '(bila keputusan RAT belum ada, pakai angka tahun lalu; bisa diubah setelah RAT).');
   } else {
     try { validateAlokasiSHU(settingBaru); }
     catch (e) { masalah.push('Setting tahun ' + tahunBaru + ': ' + e.message); }
@@ -86,14 +98,49 @@ function cekKesiapanTutupBuku(tahunLama) {
   return masalah;
 }
 
+/**
+ * Hal yang patut diperiksa tetapi tidak menghalangi tutup buku
+ * (mis. anggota yang memang tidak dipotong bulan itu).
+ */
+function peringatanTutupBuku(tahunLama) {
+  const p = [];
+  const periksa = function(nama, fn) {
+    try { fn(); } catch (e) { p.push(nama + ' tidak bisa diperiksa: ' + e.message); }
+  };
+  periksa('Jasa sukarela', function() {
+    const kurang = jasaSukarelaSusulan(tahunLama, 12, false).bulan.filter(function(b) {
+      return b.status === 'baru' && b.total > 0;
+    });
+    if (kurang.length) {
+      p.push('Jasa sukarela belum diposting: ' + kurang.map(function(b) { return b.namaBulan; }).join(', ') +
+        '. Setelah tutup buku tidak bisa ditambahkan lagi.');
+    }
+  });
+  periksa('Potong gaji Desember', function() {
+    const belum = hitungTagihanBulanan(tahunLama, 12).baris.filter(function(b) { return !b.selesai; }).length;
+    if (belum) p.push('Potong gaji Desember: ' + belum + ' anggota belum dibukukan lengkap.');
+  });
+  periksa('Kas', function() {
+    const jurnal = hitungNeraca(tahunLama).aktivaLancar.find(function(r) { return r.kode === '101'; }).nilai;
+    const kas = getSaldoKas();
+    if (Math.abs(jurnal - kas) >= 1) {
+      p.push('Kas di neraca (' + formatRupiah(jurnal) + ') berbeda dengan saldo kas (' + formatRupiah(kas) +
+        '). Telusuri dulu jurnalnya.');
+    }
+  });
+  return p;
+}
+
 /** Menu: cek kesiapan tanpa mengeksekusi apapun. */
 function menuCekKesiapanTutupBuku() {
   const tahun = getTahunAktif();
   if (!tahun) { tampilkanPesan('Tidak ada tahun aktif di setting_rat.'); return; }
 
   const masalah = cekKesiapanTutupBuku(tahun);
+  const peringatan = masalah.length ? [] : peringatanTutupBuku(tahun);
   tampilkanPesan(masalah.length === 0
-    ? '✅ SIAP TUTUP BUKU tahun ' + tahun + '.\nSemua syarat terpenuhi.'
+    ? '✅ SIAP TUTUP BUKU tahun ' + tahun + '.\nSemua syarat terpenuhi.' +
+      (peringatan.length ? '\n\nPeriksa dulu:\n• ' + peringatan.join('\n• ') : '')
     : '⚠️ BELUM SIAP tutup buku tahun ' + tahun + ':\n\n• ' + masalah.join('\n• '));
 }
 
@@ -117,6 +164,9 @@ function prosesTutupBuku(tahunLama) {
 
   const laporan = [];
 
+  // Langkah 1–4 ditampung lalu ditulis sekaligus; tahun aktif dipindah PALING AKHIR.
+  // Bila penulisan terputus, tahun lama masih aktif dan tutup buku tinggal diulang.
+  denganTulisMassal(function() {
   // ---------- 1. JURNAL PENUTUP + ALOKASI SHU (7 pos) ----------
   // Pendapatan & biaya tahun lama dinolkan; SHU dipindah ke Cadangan
   // (modal sendiri) & dana-dana (hutang lancar) sesuai persen alokasi.
@@ -137,53 +187,40 @@ function prosesTutupBuku(tahunLama) {
   // saldo sehingga simpanan terhitung dua kali setelah tutup buku.)
 
   // ---------- 3. LOCK SEMUA TRANSAKSI TAHUN LAMA ----------
-  const sheetTransaksi = [SHEET.SIMPANAN, SHEET.PENGAMBILAN, SHEET.PINJAMAN,
-                          SHEET.ANGSURAN, SHEET.KAS];
   let totalDikunci = 0;
-
-  sheetTransaksi.forEach(function(namaSheet) {
-    const sheet = getSheet(namaSheet);
-    const header = getHeader(namaSheet);
-    const idxTahun = header.indexOf('tahun');
-    const idxLock = header.indexOf('status_lock');
-    if (idxTahun === -1 || idxLock === -1) return;
-
-    const lastRow = sheet.getLastRow();
-    if (lastRow < 2) return;
-
-    // Baca & tulis kolom lock sekaligus (cepat, bukan per sel)
-    const dataTahun = sheet.getRange(2, idxTahun + 1, lastRow - 1, 1).getValues();
-    const dataLock = sheet.getRange(2, idxLock + 1, lastRow - 1, 1).getValues();
-
-    let berubah = 0;
-    for (let i = 0; i < dataTahun.length; i++) {
-      if (Number(dataTahun[i][0]) === Number(tahunLama) &&
-          dataLock[i][0] === STATUS_LOCK.OPEN) {
-        dataLock[i][0] = STATUS_LOCK.LOCKED;
-        berubah++;
-      }
-    }
-    if (berubah > 0) {
-      sheet.getRange(2, idxLock + 1, lastRow - 1, 1).setValues(dataLock);
-      hapusCache(namaSheet);
-      totalDikunci += berubah;
-    }
+  [SHEET.SIMPANAN, SHEET.PENGAMBILAN, SHEET.PINJAMAN, SHEET.ANGSURAN, SHEET.KAS].forEach(function(namaSheet) {
+    getRowsByFilter(namaSheet, function(r) {
+      return Number(r.tahun) === Number(tahunLama) && r.status_lock === STATUS_LOCK.OPEN;
+    }).forEach(function(r) {
+      updateRowByRowNumber(namaSheet, r.__row, { status_lock: STATUS_LOCK.LOCKED });
+      totalDikunci++;
+    });
   });
   laporan.push(totalDikunci + ' transaksi tahun ' + tahunLama + ' dikunci (LOCKED).');
 
   // ---------- 4. PINDAHKAN STATUS AKTIF ----------
-  updateRowByField(SHEET.SETTING_RAT, 'tahun', tahunLama, { status_aktif: false });
-  updateRowByField(SHEET.SETTING_RAT, 'tahun', tahunBaru, { status_aktif: true });
+  // Semua baris ditulis sekaligus (satu blok), jadi tidak mungkin terputus saat belum ada tahun aktif
+  sheetToObjects(SHEET.SETTING_RAT).forEach(function(r) {
+    updateRowByRowNumber(SHEET.SETTING_RAT, r.__row, { status_aktif: Number(r.tahun) === tahunBaru });
+  });
   laporan.push('Tahun aktif dipindah: ' + tahunLama + ' → ' + tahunBaru + '.');
+  });
 
   // ---------- 5. GENERATE LAPORAN FINAL (ARSIP) ----------
   const modeSebelumnya = MODE_SENYAP;
   MODE_SENYAP = true;
-  generateLaporanLabaRugi(tahunLama);
-  generateLaporanNeraca(tahunLama);
-  generateLaporanSHU(tahunLama);
-  MODE_SENYAP = modeSebelumnya;
-  laporan.push('Laporan final tahun ' + tahunLama + ' digenerate (lap_labarugi, lap_neraca, lap_shu).');
+  // Tahun sudah tertutup di titik ini: gagal menulis arsip tidak boleh terlihat sebagai gagal tutup buku
+  try {
+    generateLaporanLabaRugi(tahunLama);
+    generateLaporanNeraca(tahunLama);
+    generateLaporanSHU(tahunLama);
+    laporan.push('Laporan final tahun ' + tahunLama + ' digenerate (lap_labarugi, lap_neraca, lap_shu).');
+  } catch (e) {
+    laporan.push('⚠️ Arsip laporan di spreadsheet belum lengkap (' + e.message +
+      '). Laporan tetap bisa dicetak dari Keuangan → Laporan.');
+  } finally {
+    MODE_SENYAP = modeSebelumnya;
+  }
 
   // ---------- 6. LOG ----------
   logAktivitas('EDIT', SHEET.SETTING_RAT, 'TUTUP-BUKU-' + tahunLama,
@@ -209,14 +246,15 @@ function menuTutupBukuTahun() {
     return;
   }
 
+  const peringatan = peringatanTutupBuku(tahun);
   const konfirmasi1 = ui.alert(
     '⚠️ TUTUP BUKU TAHUN ' + tahun,
-    'Proses ini akan:\n' +
+    (peringatan.length ? '' : 'Proses ini akan:\n') +
+    (peringatan.length ? 'PERIKSA DULU:\n• ' + peringatan.join('\n• ') + '\n\nTutup buku akan:\n' : '') +
     '1. Membuat jurnal alokasi dana dari SHU\n' +
     '2. MENGUNCI semua transaksi tahun ' + tahun + ' (tidak bisa diedit lagi)\n' +
-    '3. Membuat saldo_awal tahun ' + (tahun + 1) + '\n' +
-    '4. Memindahkan tahun aktif ke ' + (tahun + 1) + '\n' +
-    '5. Meng-generate laporan final\n\n' +
+    '3. Memindahkan tahun aktif ke ' + (tahun + 1) + '\n' +
+    '4. Meng-generate laporan final\n\n' +
     'Proses TIDAK BISA di-undo otomatis. Lanjutkan?',
     ui.ButtonSet.YES_NO
   );

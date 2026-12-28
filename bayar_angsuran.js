@@ -45,12 +45,8 @@ function apiPinjamanAnggota(idAnggota) {
   const bulan = kini.getMonth() + 1;
   return pinjaman.map(function(p) {
     const menurun = isJasaMenurun(p);
-    // Jasa bulan ini sudah ditagih (ada angsuran bulan ini yang memuat jasa)?
-    const sudahDitagih = getRowsByFilter(SHEET.ANGSURAN, function(a) {
-      return String(a.id_pinjaman) === String(p.id_pinjaman) &&
-             a.status_lock !== STATUS_LOCK.VOID && Number(a.tahun) === tahun &&
-             Number(a.bulan) === bulan && Number(a.jasa) > 0;
-    }).length > 0;
+    // Jasa bulan ini yang belum dibayar (dibayar sebagian → tinggal sisanya)
+    const jasaSisa = menurun ? hitungJasaTertagih(p, tahun, bulan) : 0;
     return {
       id: p.id_pinjaman,
       keterangan: String(p.keterangan || ''),
@@ -60,8 +56,8 @@ function apiPinjamanAnggota(idAnggota) {
       sisa: getSisaPinjaman(p.id_pinjaman),
       metode: menurun ? 'menurun' : 'flat',
       jasaPersen: Number(p.jasa_persen) || 0,
-      jasaBulanIni: menurun && !sudahDitagih ? hitungJasaMenurun(p, tahun, bulan) : 0,
-      jasaSudahDitagih: sudahDitagih
+      jasaBulanIni: jasaSisa,
+      jasaSudahDitagih: menurun && jasaSisa === 0 && hitungJasaMenurun(p, tahun, bulan) > 0
     };
   });
 }
