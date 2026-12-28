@@ -27,6 +27,8 @@
  * @param {number} data.jumlah_setoran
  * @param {string} [data.keterangan]
  * @param {Date}   [data.tanggal]  default: hari ini
+ * @param {number} [data.bulan_tagihan]  bulan tagihan yang dibayar bila berbeda dari bulan
+ *                 tanggal (bayar terlambat); kas & jurnal tetap memakai bulan tanggal
  * @return {Object} { id_transaksi, pesan }
  */
 function inputSetoranSimpanan(data) {
@@ -46,7 +48,7 @@ function inputSetoranSimpanan(data) {
     id_transaksi: idTransaksi,
     tanggal: tanggal,
     tahun: tahun,
-    bulan: bulan,
+    bulan: Number(data.bulan_tagihan) || bulan,
     id_anggota: data.id_anggota,
     jenis_simpanan: data.jenis_simpanan,
     jumlah_setoran: data.jumlah_setoran,
@@ -140,7 +142,7 @@ function validateSetoran(data, tahun) {
 
   // Simpanan wajib: cegah dobel input bulan yang sama (opsional tapi membantu)
   if (data.jenis_simpanan === 'wajib') {
-    const bulanIni = new Date(data.tanggal || new Date()).getMonth() + 1;
+    const bulanIni = Number(data.bulan_tagihan) || new Date(data.tanggal || new Date()).getMonth() + 1;
     const sudahSetorBulanIni = getRowsByFilter(SHEET.SIMPANAN, function(row) {
       return row.id_anggota === data.id_anggota &&
              row.jenis_simpanan === 'wajib' &&

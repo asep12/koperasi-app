@@ -405,10 +405,15 @@ function hitungNeraca(tahun) {
  */
 function buatJurnalPenutup(tahunLama) {
   pastikanCOA();
-  const sudah = getRowsByFilter(SHEET.JURNAL, function(r) {
+  // Jurnal penutup dari tutup buku yang terputus di tengah: hanya selisihnya yang ditambahkan,
+  // sehingga proses bisa diulang tanpa dobel (pemanggil sudah memastikan tahunnya masih aktif).
+  const sudah = {};
+  getRowsByFilter(SHEET.JURNAL, function(r) {
     return String(r.referensi) === PREFIX_TUTUP_BUKU + tahunLama;
+  }).forEach(function(r) {
+    const kode = String(r.kode_akun);
+    sudah[kode] = (sudah[kode] || 0) + (Number(r.debit) || 0) - (Number(r.kredit) || 0);
   });
-  if (sudah.length > 0) throw new Error('Jurnal penutup tahun ' + tahunLama + ' sudah ada.');
 
   const saldo = getSaldoPerAkun(tahunLama);
   const alokasi = hitungAlokasiDana(tahunLama);
@@ -426,9 +431,16 @@ function buatJurnalPenutup(tahunLama) {
   } else if (alokasi.shuKotor < 0) {
     baris.push({ kode_akun: AKUN.CADANGAN, debit: -alokasi.shuKotor, kredit: 0 });
   }
-  if (baris.length > 0) {
+  const perlu = {};
+  Object.keys(sudah).forEach(function(kode) { perlu[kode] = -sudah[kode]; });
+  baris.forEach(function(b) { perlu[b.kode_akun] = (perlu[b.kode_akun] || 0) + b.debit - b.kredit; });
+  const isi = Object.keys(perlu).map(function(kode) {
+    const n = Math.round(perlu[kode] * 100) / 100;
+    return { kode_akun: kode, debit: n > 0 ? n : 0, kredit: n < 0 ? -n : 0 };
+  });
+  if (isi.length > 0) {
     catatJurnal(new Date(tahunLama, 11, 31), tahunLama, 12, PREFIX_TUTUP_BUKU + tahunLama,
-      'Jurnal penutup & alokasi SHU tahun ' + tahunLama, baris);
+      'Jurnal penutup & alokasi SHU tahun ' + tahunLama, isi);
   }
   return alokasi;
 }

@@ -401,6 +401,7 @@ function apiJalan(nama, arg, token) {
 
   const fn = globalThis[nama];
   if (typeof fn !== 'function') throw new Error('Fungsi ' + nama + ' tidak ada.');
+  periksaIsian_(arg);
 
   // Semua API yang MENULIS dijalankan bergiliran. Tanpa kunci, dua
   // operator yang menyimpan bersamaan bisa mendapat ID kembar
@@ -421,16 +422,44 @@ function apiJalan(nama, arg, token) {
   }
 }
 
+/** Isian rupiah & bulan yang harus bilangan bulat, dengan nama yang dikenal petugas. */
+const ISIAN_BULAT = {
+  jumlah: 'Jumlah', nominal: 'Nominal', pokok: 'Pokok', jasa: 'Jasa', total: 'Total',
+  sisa_pokok: 'Sisa pinjaman', angsuran_pokok: 'Angsuran pokok', sukarela_rutin: 'Sukarela rutin',
+  nominal_pokok: 'Simpanan pokok', nominal_wajib: 'Simpanan wajib', minimal_sukarela: 'Minimal sukarela',
+  tenor: 'Tenor', tenor_sisa: 'Sisa tenor'
+};
+const BATAS_ISIAN = 100000000000;   // Rp 100 miliar: di atas ini pasti salah ketik
+const BATAS_TEKS = 500;
+
+/** Tolak isian salah ketik sebelum fungsi mana pun menulis data. Isian kosong diurus tiap fungsi. */
+function periksaIsian_(arg) {
+  if (!arg || typeof arg !== 'object') return;
+  Object.keys(ISIAN_BULAT).forEach(function(k) {
+    const v = arg[k];
+    if (v === undefined || v === null || v === '') return;
+    const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN;
+    if (!isFinite(n) || Math.floor(n) !== n) throw new Error(ISIAN_BULAT[k] + ' harus angka bulat tanpa koma.');
+    if (n < 0) throw new Error(ISIAN_BULAT[k] + ' tidak boleh minus.');
+    if (n > BATAS_ISIAN) throw new Error(ISIAN_BULAT[k] + ' terlalu besar. Periksa jumlah nolnya.');
+  });
+  ['keterangan', 'alasan', 'nama', 'alamat'].forEach(function(k) {
+    if (String(arg[k] || '').length > BATAS_TEKS) {
+      throw new Error('Isian ' + k + ' terlalu panjang (maksimal ' + BATAS_TEKS + ' huruf).');
+    }
+  });
+}
+
 /**
  * API yang hanya MEMBACA data — boleh jalan bersamaan tanpa kunci.
  * API baru yang tidak terdaftar di sini otomatis dikunci (aman).
  */
 const API_BACA_SAJA = {
-  apiDataAwal: true, apiDashboard: true, apiAnggotaList: true,
+  apiDataAwal: true, apiDashboard: true, apiAnggotaList: true, apiRekapAnggota: true,
   apiAnggotaDetail: true, apiSaldoAnggota: true, apiPendingList: true,
-  apiDataSHU: true, apiPenggunaList: true, apiPinjamanAnggota: true,
+  apiDataSHU: true, apiPenggunaList: true, apiPinjamanAnggota: true, apiTunggakan: true,
   apiDaftarAkunBeban: true, apiMutasiKas: true, apiSettingList: true,
-  apiCekTutupBuku: true, apiTrenBulanan: true, apiLogAktivitas: true,
+  apiTrenBulanan: true, apiLogAktivitas: true,
   apiKeluar: true, apiKeluarRekap: true,
   apiDashboardPeriode: true, apiRiwayatTransaksi: true, apiStruk: true,
   apiProfilKoperasi: true, apiTagihanBulanan: true,

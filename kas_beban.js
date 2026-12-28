@@ -171,6 +171,68 @@ function inputPenyusutan(d) {
 }
 
 // ============================================================
+// PEMBATALAN (dipanggil apiVoidTransaksi, khusus admin)
+// ============================================================
+
+/** Batalkan satu pengeluaran / pemasukan lain (baris kas OPEN): kas & jurnal dibalik. */
+function voidKasLangsung_(idKas, alasan, profil) {
+  if (!String(alasan || '').trim()) throw new Error('Alasan pembatalan wajib diisi.');
+  const row = getRowByField(SHEET.KAS, 'id_kas', idKas);
+  if (!row || ['operasional', 'pendapatan_lain'].indexOf(String(row.kategori)) === -1) {
+    throw new Error('Pengeluaran/pemasukan ' + idKas + ' tidak ditemukan.');
+  }
+  if (row.status_lock !== STATUS_LOCK.OPEN) {
+    throw new Error(row.status_lock === STATUS_LOCK.VOID ? 'Transaksi ini sudah dibatalkan.'
+      : 'Transaksi ini sudah dikunci tutup buku.');
+  }
+  validateTahunAktif(Number(row.tahun));
+  // Pembelian inventaris yang sudah disusutkan: nilai bukunya tidak boleh jadi minus
+  if (String(row.referensi) === '111') {
+    const nilaiBuku = hitungNeraca(Number(row.tahun)).aktivaTetap.reduce(function(s, r) { return s + r.nilai; }, 0);
+    if (Number(row.keluar) > nilaiBuku) {
+      throw new Error('Inventaris ini sudah disusutkan. Batalkan dulu penyusutannya (daftar di bawah Mutasi Kas).');
+    }
+  }
+  denganTulisMassal(function() {
+    updateRowByRowNumber(SHEET.KAS, row.__row, { status_lock: STATUS_LOCK.VOID,
+      keterangan: (row.keterangan ? row.keterangan + ' | ' : '') + 'VOID: ' + alasan });
+    if (!buatJurnalBalik(idKas, alasan)) throw new Error('Jurnal ' + idKas + ' tidak ditemukan. Tidak ada yang diubah.');
+  });
+  logAktivitas('VOID', SHEET.KAS, idKas, null, { nominal: Number(row.keluar) || Number(row.masuk) || 0,
+    alasan: alasan, oleh: profil.email });
+  return '✅ ' + (row.kategori === 'operasional' ? 'Pengeluaran ' : 'Pemasukan ') + idKas +
+    ' dibatalkan. Kas & jurnal sudah dibalik.\nSaldo kas: ' + formatRupiah(getSaldoKas());
+}
+
+/** Penyusutan tahun itu yang masih berlaku (jurnal SUSUT-… yang belum dibalik). */
+function daftarPenyusutan_(tahun) {
+  const peta = {};
+  getRowsByFilter(SHEET.JURNAL, function(j) {
+    return Number(j.tahun) === Number(tahun) && String(j.kode_akun) === AKUN.BEBAN_PENYUSUTAN &&
+      /^(VOID-)*SUSUT-/.test(String(j.referensi));
+  }).forEach(function(j) {
+    const id = String(j.referensi).replace(/^(VOID-)+/, '');
+    const p = peta[id] = peta[id] || { id: id, tgl: '', keterangan: '', nominal: 0 };
+    p.nominal += (Number(j.debit) || 0) - (Number(j.kredit) || 0);
+    if (String(j.referensi) === id) { p.tgl = formatTgl(j.tanggal); p.keterangan = String(j.keterangan || ''); }
+  });
+  return Object.keys(peta).map(function(k) { return peta[k]; })
+    .filter(function(p) { return Math.abs(p.nominal) >= 1; });
+}
+
+function voidPenyusutan_(id, alasan, profil) {
+  if (!String(alasan || '').trim()) throw new Error('Alasan pembatalan wajib diisi.');
+  const m = /^SUSUT-(\d{4})-/.exec(String(id));
+  if (!m) throw new Error('Penyusutan tidak ditemukan.');
+  validateTahunAktif(Number(m[1]));
+  const p = daftarPenyusutan_(Number(m[1])).find(function(x) { return x.id === String(id); });
+  if (!p) throw new Error('Penyusutan tidak ditemukan atau sudah dibatalkan.');
+  buatJurnalBalik(id, alasan);
+  logAktivitas('VOID', SHEET.JURNAL, id, null, { nominal: p.nominal, alasan: alasan, oleh: profil.email });
+  return '✅ Penyusutan ' + formatRupiah(p.nominal) + ' dibatalkan. Jurnal sudah dibalik.';
+}
+
+// ============================================================
 // API UNTUK APLIKASI WEB
 // ============================================================
 
@@ -236,6 +298,10 @@ function apiMutasiKas(f) {
   return {
     tahun: tahun, bulan: bulan,
     rows: daftar,
+    penyusutan: daftarPenyusutan_(tahun).filter(function(p) {
+      return bulan === 0 || Number(p.tgl.slice(3, 5)) === bulan;
+    }),
+    tahunTerbuka: tahun === getTahunAktif(),
     totMasuk: totMasuk, totKeluar: totKeluar,
     saldoKasTotal: getSaldoKas()
   };

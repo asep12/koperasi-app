@@ -62,6 +62,16 @@ function apiSettingSimpan(d) {
   const tahun = Number(d.tahun);
   if (!tahun || tahun < 2020 || tahun > 2100) throw new Error('Tahun tidak valid.');
 
+  [['jasa_sukarela', 'Jasa sukarela'], ['jasa_pinjaman', 'Jasa pinjaman']].forEach(function(x) {
+    const v = d[x[0]], n = Number(v);
+    if (v === undefined || v === null || v === '' || !(n >= 0 && n <= 100)) {
+      throw new Error(x[1] + ' harus diisi angka 0–100 (%).');
+    }
+  });
+  if (!(Number(d.pajak_persen || 0) >= 0 && Number(d.pajak_persen || 0) <= 100)) {
+    throw new Error('Pajak harus diisi angka 0–100 (%).');
+  }
+
   pastikanKolomAlokasi();
   const calon = {
     jasa_sukarela: Number(d.jasa_sukarela), jasa_pinjaman: Number(d.jasa_pinjaman),
@@ -103,8 +113,9 @@ function apiCekTutupBuku() {
   requireRole(['admin']);
   MODE_SENYAP = true;
   const tahun = getTahunAktif();
-  if (!tahun) return { tahun: null, masalah: ['Tidak ada tahun aktif di setting_rat.'] };
-  return { tahun: tahun, masalah: cekKesiapanTutupBuku(tahun) };
+  if (!tahun) return { tahun: null, masalah: ['Tidak ada tahun aktif di setting_rat.'], peringatan: [] };
+  const masalah = cekKesiapanTutupBuku(tahun);
+  return { tahun: tahun, masalah: masalah, peringatan: peringatanTutupBuku(tahun) };
 }
 
 /** Eksekusi tutup buku. Wajib menyertakan tahun yang diketik pengguna. */

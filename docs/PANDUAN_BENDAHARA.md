@@ -121,6 +121,17 @@ Buka menu **Anggota**.
 - Pilih **status** (aktif/nonaktif/keluar) untuk menyaring.
 - Klik **Detail** untuk membuka profil anggota.
 
+### Rekap simpanan, sukarela, dan pinjaman semua anggota
+
+Menu **Anggota** → tab **Rekap Simpanan & Pinjaman**. Satu daftar berisi saldo **pokok, wajib, sukarela,
+jumlah simpanan**, dan **sisa pinjaman** tiap anggota, dengan jumlah di baris paling bawah.
+
+- Saring: semua anggota, yang punya sukarela, atau yang punya pinjaman. Bisa juga dicari dan diurutkan.
+- Klik nama anggota untuk membuka profil dan riwayatnya.
+- Klik **Cetak** untuk mencetak atau menyimpan PDF sesuai saringan yang tampil.
+
+Angkanya adalah posisi **saat ini**. Di HP, kolom pokok dan wajib disembunyikan (sudah termasuk di jumlah simpanan).
+
 ### Menambah anggota baru
 
 1. Klik **+ Tambah Anggota**.
@@ -236,7 +247,8 @@ pinjaman lama. Kotak kuning menjelaskan penggabungan ini sebelum Anda menyimpan.
 
 ### 5.5 Bayar angsuran di luar potong gaji
 
-Untuk anggota yang membayar tunai: membayar beberapa bulan sekaligus, mencicil ekstra, atau **melunasi**.
+Untuk pembayaran **tambahan**: mencicil ekstra atau **melunasi**. Tagihan bulanan tetap ditagih seperti biasa.
+Untuk membayar tagihan bulan tertentu, pakai [Bayar Tagihan](#58-bayar-tagihan-bulanan-tanpa-potong-gaji).
 
 1. Tab **Bayar Angsuran** → pilih anggota → pilih pinjaman.
 2. Kotak info menampilkan sisa pokok, angsuran normal, dan jasa bulan ini.
@@ -261,6 +273,22 @@ dan tanggal, cari nama, klik **Struk** untuk mencetak ulang bukti, atau (admin) 
 salah.
 
 ![Riwayat transaksi](gambar/15-riwayat.png)
+
+### 5.8 Bayar tagihan bulanan tanpa potong gaji
+
+Untuk anggota yang membayar tagihan bulanannya sendiri, termasuk yang **terlambat**.
+
+1. Menu **Transaksi** → tab **Bayar Tagihan** → pilih anggota. Bulan yang belum dibayar muncul beserta jumlahnya.
+2. Centang bulan yang dibayar (boleh lebih dari satu).
+3. Isi **Tanggal uang diterima**, periksa totalnya, lalu klik **Catat Pembayaran**. Satu bukti pembayaran muncul
+   untuk dicetak.
+
+Simpanan wajib, sukarela rutin, angsuran, dan jasa bulan itu tercatat sekaligus. Di **Bulanan → Tagihan**
+statusnya menjadi **dibayar tunai**: tidak ikut diproses potong gaji, dan tidak dicetak di daftar & slip tagihan.
+
+- Kas tercatat pada tanggal uang diterima. Keterlambatan tidak dikenai denda.
+- Tagihan tahun lama harus dibayar **sebelum tutup buku**.
+- Salah catat? Batalkan tiap transaksinya di **Riwayat**; tagihannya otomatis terbuka lagi.
 
 ---
 
@@ -404,7 +432,10 @@ Menu **Keuangan** → **Laporan & SHU**.
 
 Kartu lain di halaman ini:
 
-- **SHU Per Anggota**: hitung & tampilkan SHU tahun aktif di layar.
+- **SHU Per Anggota**: tampil otomatis untuk tahun aktif. Tabel atas berisi **total SHU** dan pembagiannya; tabel
+  bawah berisi bagian tiap anggota dengan **jumlah yang dibagikan**. Yang dibagikan ke anggota hanya pos **Dana
+  Anggota** (persennya diatur di Tahun Buku & RAT), jadi memang lebih kecil dari total SHU. Tanda ✅ berarti
+  jumlahnya cocok; selisih beberapa rupiah adalah pembulatan.
 - **Generate Laporan ke Spreadsheet**: menulis laporan ke sheet arsip di spreadsheet.
 - **Laporan RAT** (admin): membuat file Word (kertas F4) berisi undangan, tata tertib, laporan pengurus &
   pengawas, rasio keuangan, dan rencana kerja. Isi tanggal, waktu, tempat RAT, lalu klik **Buat file Word**.
@@ -420,6 +451,9 @@ Hanya **admin**, dan hanya transaksi yang masih **Tercatat** (belum terkunci tut
 3. Isi **alasan** (mis. "salah input nominal"), klik **Batalkan transaksi**.
 4. Status menjadi **Dibatalkan**; kas dan jurnal dibalik otomatis. Input ulang transaksi yang benar bila perlu.
 
+**Pengeluaran, pemasukan lain-lain, dan penyusutan** dibatalkan dari **Keuangan → Kas & Pengeluaran → Mutasi Kas**:
+tampilkan bulannya, lalu klik **Batalkan** di barisnya.
+
 Urutan khusus untuk pinjaman: batalkan dulu **angsurannya**, baru pinjamannya. Untuk pinjaman tambahan,
 batalkan pinjaman tambahan sebelum pinjaman induknya.
 
@@ -432,7 +466,8 @@ baru **ditolak** — jadi kerjakan **di awal Januari**, sebelum potong gaji Janu
 
 ### Persiapan
 
-1. Pastikan potong gaji dan **jasa sukarela Desember sudah diposting**.
+1. Pastikan potong gaji dan **jasa sukarela Desember sudah diposting**, dan tidak ada pengajuan penarikan yang
+   masih menunggu (setujui sebelum 31 Desember, atau tolak lalu ajukan lagi setelah tutup buku).
 2. Catat penyusutan inventaris (bila ada).
 3. Cetak laporan akhir tahun (Rugi Laba, Neraca, Penjelasan Neraca, Daftar SHU) untuk arsip/RAT.
 4. Di **Pengaturan → Koperasi & Tahun Buku → Tahun Buku & RAT**, buat setting **tahun baru** (jasa, alokasi
@@ -441,9 +476,10 @@ baru **ditolak** — jadi kerjakan **di awal Januari**, sebelum potong gaji Janu
 ### Tutup buku
 
 1. **Pengaturan → Koperasi & Tahun Buku → Tutup Buku** → klik **Cek Kesiapan**. Selesaikan semua yang
-   tercantum.
+   tercantum, dan periksa bagian **Periksa dulu** bila ada. Tutup buku baru bisa dilakukan mulai **1 Januari**.
 2. Klik **Tutup Buku Tahun Aktif**, ketik angka tahun untuk konfirmasi.
 3. Aplikasi membuat jurnal penutup & alokasi SHU, mengunci transaksi tahun lama, dan mengaktifkan tahun baru.
+   Bila prosesnya terputus (mis. gangguan Google), klik **Tutup Buku Tahun Aktif** sekali lagi.
 
 > Tutup buku **tidak bisa dibatalkan** lewat aplikasi. Kerjakan dengan teliti, sebaiknya bersama admin.
 
@@ -522,6 +558,12 @@ Benar. Pinjaman mulai ditagih **bulan depan**; di tagihan terlihat label "pinjam
 Saat membukukan potong gaji, **hilangkan centang "Potong angsuran"** untuk anggota itu. Simpanannya tetap
 dibukukan; angsurannya tetap tertagih di bulan berikutnya, dan jasanya dihitung dari sisa pokok yang masih ada.
 
+**Anggota membayar sendiri, tidak lewat potong gaji, kadang terlambat.**
+**Transaksi → Bayar Tagihan** → pilih nama → centang bulan yang dibayar. Tagihan bulan itu otomatis lunas.
+
+**Di mana melihat jumlah simpanan dan sukarela masing-masing anggota?**
+**Anggota → Rekap Simpanan & Pinjaman**. Untuk riwayat satu orang, klik namanya.
+
 **Anggota ingin melunasi pinjaman lebih cepat.**
 **Transaksi → Bayar Angsuran** → pilih pinjaman → isi **pokok = sisa pokok** (yang tertulis di kotak info).
 Isi jasa bulan ini bila belum ditagih lewat potong gaji.
@@ -543,7 +585,7 @@ Kas keluar dicatat pada **tanggal disetujui** (hari uang benar-benar keluar).
 **Bisakah transaksi dihapus?**
 Tidak. Transaksi yang salah **dibatalkan** (admin) supaya jejaknya tetap ada; kas & jurnal dibalik otomatis.
 
-**Bulan Januari, transaksi ditolak dengan pesan "Setting RAT untuk tahun … belum ada" / "sudah ditutup".**
+**Bulan Januari, transaksi ditolak dengan pesan "Tahun buku … belum dibuka".**
 Tahun lalu belum ditutup. Admin perlu membuat setting tahun baru dan menjalankan **tutup buku**
 ([bagian 10](#10-akhir-tahun-rat-dan-tutup-buku)).
 

@@ -38,9 +38,8 @@
  *                          status bulan itu; yang saldonya 0 tetap dilewati)
  */
 function hitungJasaSukarelaBulanan(tahun, bulan, opsi) {
-  const sekarang = new Date();
   tahun = tahun || getTahunAktif();
-  bulan = bulan || (sekarang.getMonth() + 1);
+  bulan = bulan || periodeBawaan_().bulan;
 
   const setting = validateTahunAktif(tahun);
   pastikanKolomJasaSukarela();
@@ -220,9 +219,8 @@ function hitungJasaSukarelaAnggota(idAnggota, tahun, bulan, setting) {
  * @param {number} [bulan]  default: bulan berjalan sekarang
  */
 function postingJasaSukarela(tahun, bulan) {
-  const sekarang = new Date();
   tahun = tahun || getTahunAktif();
-  bulan = bulan || (sekarang.getMonth() + 1);
+  bulan = bulan || periodeBawaan_().bulan;
 
   validateTahunAktif(tahun);
 

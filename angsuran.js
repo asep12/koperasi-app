@@ -32,9 +32,8 @@
  * @return {Object} ringkasan hasil generate
  */
 function generateAngsuranBulanan(tahun, bulan) {
-  const sekarang = new Date();
   tahun = tahun || getTahunAktif();
-  bulan = bulan || (sekarang.getMonth() + 1);
+  bulan = bulan || periodeBawaan_().bulan;
 
   validateTahunAktif(tahun);
 
@@ -100,8 +99,11 @@ function generateAngsuranBulanan(tahun, bulan) {
 /**
  * Generate SATU baris angsuran untuk satu pinjaman.
  * Dipisah dari fungsi utama supaya bisa dites/dipanggil sendiri.
+ * @param {Object} [opsi] { tanggal, keterangan } untuk tagihan yang dibayar tunai: kas & jurnal
+ *                        memakai tanggal uang diterima, angsurannya tetap untuk (tahun, bulan)
  */
-function generateSatuAngsuran(pinjaman, tahun, bulan) {
+function generateSatuAngsuran(pinjaman, tahun, bulan, opsi) {
+  opsi = opsi || {};
   const anggota = getAnggota(pinjaman.id_anggota);
   const namaAnggota = anggota ? anggota.nama : pinjaman.id_anggota;
 
@@ -117,7 +119,8 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
   if (isJasaMenurun(pinjaman)) {
     // ---- JASA MENURUN: pokok tetap, jasa = persen × sisa pokok awal bulan ----
     angsuranPokok = Math.min(Number(pinjaman.angsuran_perbulan), sisaSebelumBayar);
-    jasaBulanIni = hitungJasaMenurun(pinjaman, tahun, bulan);
+    // dikurangi jasa bulan ini yang sudah dibayar manual, supaya tidak tertagih dua kali
+    jasaBulanIni = hitungJasaTertagih(pinjaman, tahun, bulan);
     totalBayar = angsuranPokok + jasaBulanIni;
   } else {
     // ---- DATA LAMA (jasa flat): porsi pokok & jasa proporsional ----
@@ -130,7 +133,8 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
     jasaBulanIni = totalBayar - angsuranPokok;
   }
 
-  const tanggalGenerate = new Date(tahun, bulan - 1, 10); // tanggal 10, sesuai batas bayar
+  const tanggalGenerate = opsi.tanggal || new Date(tahun, bulan - 1, 10); // tanggal 10, sesuai batas bayar
+  const tahunKas = tanggalGenerate.getFullYear(), bulanKas = tanggalGenerate.getMonth() + 1;
 
   const idAngsuran = generateId(SHEET.ANGSURAN, ID_PREFIX.ANGSURAN, 1, tahun, null);
 
@@ -145,7 +149,7 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
     jasa: jasaBulanIni,
     denda: 0,  // default 0 — hanya diisi manual untuk kasus khusus (keputusan v2)
     total_bayar: totalBayar,
-    keterangan: 'Generate otomatis — potong gaji',
+    keterangan: opsi.keterangan || 'Generate otomatis — potong gaji',
     user_input: getUserEmail(),
     timestamp: new Date(),
     status_lock: STATUS_LOCK.OPEN
@@ -155,8 +159,8 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
   // ---------- KAS MASUK ----------
   catatKasMasuk({
     tanggal: tanggalGenerate,
-    tahun: tahun,
-    bulan: bulan,
+    tahun: tahunKas,
+    bulan: bulanKas,
     kategori: 'angsuran',
     referensi: idAngsuran,
     keterangan: 'Angsuran pinjaman — ' + namaAnggota,
@@ -165,7 +169,7 @@ function generateSatuAngsuran(pinjaman, tahun, bulan) {
 
   // ---------- JURNAL (BAGIAN 12 #5) ----------
   // Debit Kas (total_bayar) = Kredit Piutang (pokok) + Kredit Pendapatan Jasa (jasa)
-  catatJurnal(tanggalGenerate, tahun, bulan, idAngsuran,
+  catatJurnal(tanggalGenerate, tahunKas, bulanKas, idAngsuran,
     'Angsuran pinjaman — ' + namaAnggota,
     [
       { kode_akun: AKUN.KAS, debit: totalBayar, kredit: 0 },
@@ -207,7 +211,7 @@ function validateGenerateAngsuran(tahun, bulan) {
  */
 function cetakStrukPotongan(tahun, bulan) {
   tahun = tahun || getTahunAktif();
-  bulan = bulan || (new Date().getMonth() + 1);
+  bulan = bulan || periodeBawaan_().bulan;
 
   const angsuranBulanIni = getRowsByFilter(SHEET.ANGSURAN, function(row) {
     return Number(row.tahun) === Number(tahun) && Number(row.bulan) === Number(bulan) &&
