@@ -150,7 +150,7 @@ function pengingatAngsuran() {
     'Hari ini tanggal 10 — waktunya proses angsuran bulanan.\n\n' + catatanTutupBuku_(tahun) +
     'Angsuran bulan ' + bulan + '/' + tahun + ' BELUM digenerate, padahal ada ' +
     pinjamanAktif.length + ' pinjaman aktif.\n\n' +
-    'Buka aplikasi → menu Bulanan → Tagihan & potong gaji → Tampilkan, cetak slip & daftar ' +
+    'Buka aplikasi → menu Tagihan Bulanan → Tagihan & potong gaji → Tampilkan, cetak slip & daftar ' +
     'tagihan untuk bendahara gaji, lalu klik "Proses Potong Gaji" setelah gaji dipotong.');
 }
 
@@ -173,10 +173,10 @@ function pengingatJasa() {
   kirimKeAdmin('🔔 Pengingat: Jasa Sukarela bulan ' + bulan + '/' + tahun,
     'Hari ini tanggal 25 — waktunya proses jasa sukarela akhir bulan.\n\n' + catatanTutupBuku_(tahun) +
     (masihDraft.length > 0
-      ? 'Ada ' + masihDraft.length + ' baris jasa berstatus DRAFT yang belum ' +
-        'diposting. Periksa angkanya lalu klik "Posting Jasa (Kunci)".'
-      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Bulanan → ' +
-        '"Hitung jasa sukarela", periksa hasilnya, lalu "Posting & kunci".'));
+      ? 'Ada ' + masihDraft.length + ' baris jasa yang belum dikunci. ' +
+        'Periksa angkanya lalu klik "Simpan & kunci" di Tagihan Bulanan.'
+      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Tagihan Bulanan → ' +
+        '"Hitung jasa sukarela", periksa hasilnya, lalu "Simpan & kunci".'));
 }
 
 /** Tgl 1: salin spreadsheet ke folder backup di Drive. */

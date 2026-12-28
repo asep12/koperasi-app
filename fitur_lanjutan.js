@@ -306,7 +306,7 @@ function apiImportSaldoAwal(d) {
       : ' ❌ selisih ' + formatRupiah(cek.selisih) + ' (tambahkan jenis "shu" sebagai penyeimbang ' +
         'bila ada ekuitas lama yang belum tercatat)') +
     '\n\n⚠️ Untuk jenis "piutang", jangan lupa buat juga pinjaman MIGRASI ' +
-    'di form Transaksi → tab Migrasi, lalu cek dengan Validasi Migrasi.';
+    'di Pengaturan → Koperasi & Tahun Buku → Pindahan dari Excel, lalu cek dengan Validasi Migrasi.';
 }
 
 // ============================================================

@@ -284,7 +284,7 @@ function apiAnggotaTambah(d) {
       return pesan + '\nSimpanan pokok ' + formatRupiah(nominal.nominal_pokok) + ' tercatat.';
     } catch (e) {
       return pesan + '\n⚠️ Simpanan pokok BELUM tercatat: ' + e.message +
-        ' — input manual di menu Transaksi.';
+        ' — catat manual di menu Catat Transaksi.';
     }
   }
   return pesan;
@@ -645,7 +645,7 @@ function apiGenerateAngsuran(d) {
     throw new Error('Angsuran ' + nama + ' belum bisa dibuat — bulannya belum berjalan.');
   }
   const h = generateAngsuranBulanan(tahun, bulan);
-  return '✅ Generate angsuran ' + nama + ' selesai.\nBerhasil: ' + h.berhasil.length +
+  return '✅ Angsuran ' + nama + ' selesai dicatat.\nBerhasil: ' + h.berhasil.length +
     '\nDilewati (sudah ada): ' + h.dilewati.length +
     (h.gagal.length ? '\nGagal: ' + h.gagal.length + '\n' + h.gagal.join('\n') : '');
 }
@@ -679,7 +679,7 @@ function apiHitungJasa(d) {
   MODE_SENYAP = true;
   const p = periodeJasa_(d);
   const h = hitungJasaSukarelaBulanan(p.tahun, p.bulan);
-  return ringkasanJasaBulan_(p, '✅ Hitung jasa ' + p.nama + ' selesai (DRAFT).\nDibuat: ' + h.dibuat.length +
+  return ringkasanJasaBulan_(p, '✅ Hitung jasa ' + p.nama + ' selesai, belum dikunci.\nDibuat: ' + h.dibuat.length +
     '\nDilewati (saldo 0): ' + h.dilewatiSaldoNol.length +
     '\nDilewati (sudah ada): ' + h.dilewatiSudahAda.length);
 }
@@ -720,9 +720,9 @@ function apiPostingJasa(d) {
   const p = periodeJasa_(d);
   const h = postingJasaSukarela(p.tahun, p.bulan);
   return h.diposting > 0
-    ? '✅ Posting jasa ' + p.nama + ' selesai. ' + h.diposting + ' anggota, total ' +
-      formatRupiah(h.totalJasa) + '. Data terkunci.'
-    : 'Tidak ada DRAFT jasa ' + p.nama + ' untuk diposting.';
+    ? '✅ Jasa ' + p.nama + ' tersimpan dan dikunci. ' + h.diposting + ' anggota, total ' +
+      formatRupiah(h.totalJasa) + '.'
+    : 'Tidak ada hitungan jasa ' + p.nama + ' yang perlu dikunci.';
 }
 
 /** Batalkan jasa sukarela bulan terpilih & sesudahnya. d.simpan=false → ringkasan saja. */
@@ -765,7 +765,7 @@ function apiLaporan(nama) {
   if (nama === 'semua') {
     generateLaporanLabaRugi(); generateLaporanNeraca(); generateLaporanSHU();
     generateRekapSimpanan(); generateRekapPinjaman();
-    return '✅ Semua laporan selesai digenerate.';
+    return '✅ Semua laporan selesai ditulis.';
   }
   throw new Error('Jenis laporan tidak dikenal.');
 }

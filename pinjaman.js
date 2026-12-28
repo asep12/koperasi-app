@@ -293,12 +293,12 @@ function validatePinjaman(data, tahun) {
     throw new Error('Nominal pinjaman harus lebih dari 0.');
   }
   if (!data.tenor || Number(data.tenor) <= 0) {
-    throw new Error('Tenor harus lebih dari 0 bulan.');
+    throw new Error('Lama angsuran harus lebih dari 0 bulan.');
   }
 
   // Tenor maksimal 30 bulan
   if (Number(data.tenor) > 30) {
-    throw new Error('Tenor maksimal 30 bulan.');
+    throw new Error('Lama angsuran maksimal 30 bulan.');
   }
 
   if (data.jasa_persen !== undefined && data.jasa_persen !== '' && data.jasa_persen !== null) {

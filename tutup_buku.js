@@ -78,8 +78,8 @@ function cekKesiapanTutupBuku(tahunLama) {
     return Number(row.tahun) === Number(tahunLama) && row.status_posting === 'DRAFT';
   });
   if (draftJasa.length > 0) {
-    masalah.push('Masih ada ' + draftJasa.length + ' baris jasa sukarela berstatus DRAFT. ' +
-      'Posting dulu (atau hapus jika salah) sebelum tutup buku.');
+    masalah.push('Masih ada ' + draftJasa.length + ' baris jasa sukarela yang belum dikunci. ' +
+      'Buka Tagihan Bulanan → Simpan & kunci sebelum tutup buku.');
   }
 
   // 4. Jurnal harus balance
@@ -112,13 +112,13 @@ function peringatanTutupBuku(tahunLama) {
       return b.status === 'baru' && b.total > 0;
     });
     if (kurang.length) {
-      p.push('Jasa sukarela belum diposting: ' + kurang.map(function(b) { return b.namaBulan; }).join(', ') +
+      p.push('Jasa sukarela belum dikunci: ' + kurang.map(function(b) { return b.namaBulan; }).join(', ') +
         '. Setelah tutup buku tidak bisa ditambahkan lagi.');
     }
   });
   periksa('Potong gaji Desember', function() {
     const belum = hitungTagihanBulanan(tahunLama, 12).baris.filter(function(b) { return !b.selesai; }).length;
-    if (belum) p.push('Potong gaji Desember: ' + belum + ' anggota belum dibukukan lengkap.');
+    if (belum) p.push('Potong gaji Desember: ' + belum + ' anggota belum dicatat lengkap.');
   });
   periksa('Kas', function() {
     const jurnal = hitungNeraca(tahunLama).aktivaLancar.find(function(r) { return r.kode === '101'; }).nilai;
@@ -217,7 +217,7 @@ function prosesTutupBuku(tahunLama) {
     laporan.push('Laporan final tahun ' + tahunLama + ' digenerate (lap_labarugi, lap_neraca, lap_shu).');
   } catch (e) {
     laporan.push('⚠️ Arsip laporan di spreadsheet belum lengkap (' + e.message +
-      '). Laporan tetap bisa dicetak dari Keuangan → Laporan.');
+      '). Laporan tetap bisa dicetak dari menu Laporan.');
   } finally {
     MODE_SENYAP = modeSebelumnya;
   }

@@ -190,7 +190,7 @@ function voidKasLangsung_(idKas, alasan, profil) {
   if (String(row.referensi) === '111') {
     const nilaiBuku = hitungNeraca(Number(row.tahun)).aktivaTetap.reduce(function(s, r) { return s + r.nilai; }, 0);
     if (Number(row.keluar) > nilaiBuku) {
-      throw new Error('Inventaris ini sudah disusutkan. Batalkan dulu penyusutannya (daftar di bawah Mutasi Kas).');
+      throw new Error('Inventaris ini sudah disusutkan. Batalkan dulu penyusutannya (Lihat Data → Kas, daftar paling bawah).');
     }
   }
   denganTulisMassal(function() {
@@ -303,6 +303,7 @@ function apiMutasiKas(f) {
     }),
     tahunTerbuka: tahun === getTahunAktif(),
     totMasuk: totMasuk, totKeluar: totKeluar,
-    saldoKasTotal: getSaldoKas()
+    saldoKasTotal: getSaldoKas(),
+    perBulan: ringkasanKasBulanan_(tahun), tahunAda: daftarTahunData_([SHEET.KAS])
   };
 }

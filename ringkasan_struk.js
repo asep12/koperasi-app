@@ -168,7 +168,7 @@ function apiRiwayatTransaksi(f) {
   if (ikut('pinjaman')) sheetToObjects(SHEET.PINJAMAN).forEach(function(p) {
     const migrasi = String(p.keterangan || '').indexOf('MIGRASI') === 0;
     tambah(p, { jenis: 'pinjaman', id: p.id_pinjaman,
-      uraian: migrasi ? 'Pinjaman migrasi'
+      uraian: migrasi ? 'Pinjaman lama (pindahan Excel)'
         : String(p.id_induk || '') ? 'Tambahan pinjaman (' + p.id_induk + ')' : 'Pencairan pinjaman',
       masuk: 0, keluar: migrasi ? 0 : Number(p.nominal) || 0,
       status: p.status_lock === STATUS_LOCK.VOID ? 'VOID' : p.status });
@@ -277,7 +277,7 @@ function dataStruk(jenis, id) {
     const idInduk = String(row.id_induk || '');
     s.judul = idInduk ? 'BUKTI TAMBAHAN PINJAMAN' : 'BUKTI PENCAIRAN PINJAMAN';
     if (idInduk) s.rincian.push({ l: 'Digabung ke', v: idInduk });
-    s.rincian.push({ l: 'Tenor', v: row.tenor + ' bulan' });
+    s.rincian.push({ l: 'Lama angsuran', v: row.tenor + ' bulan' });
     s.utama = { l: 'POKOK DICAIRKAN', v: Number(row.nominal) };
     if (isJasaMenurun(row)) {
       s.rincian.push({ l: 'Jasa', v: row.jasa_persen + '%/bln dr sisa' });

@@ -427,7 +427,7 @@ const ISIAN_BULAT = {
   jumlah: 'Jumlah', nominal: 'Nominal', pokok: 'Pokok', jasa: 'Jasa', total: 'Total',
   sisa_pokok: 'Sisa pinjaman', angsuran_pokok: 'Angsuran pokok', sukarela_rutin: 'Sukarela rutin',
   nominal_pokok: 'Simpanan pokok', nominal_wajib: 'Simpanan wajib', minimal_sukarela: 'Minimal sukarela',
-  tenor: 'Tenor', tenor_sisa: 'Sisa tenor'
+  tenor: 'Lama angsuran', tenor_sisa: 'Sisa lama angsuran'
 };
 const BATAS_ISIAN = 100000000000;   // Rp 100 miliar: di atas ini pasti salah ketik
 const BATAS_TEKS = 500;
@@ -456,6 +456,7 @@ function periksaIsian_(arg) {
  */
 const API_BACA_SAJA = {
   apiDataAwal: true, apiDashboard: true, apiAnggotaList: true, apiRekapAnggota: true,
+  apiDataPerBulan: true, apiBukuAnggota: true, apiDaftarPinjaman: true,
   apiAnggotaDetail: true, apiSaldoAnggota: true, apiPendingList: true,
   apiDataSHU: true, apiPenggunaList: true, apiPinjamanAnggota: true, apiTunggakan: true,
   apiDaftarAkunBeban: true, apiMutasiKas: true, apiSettingList: true,

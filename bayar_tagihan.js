@@ -27,7 +27,10 @@ function isAngsuranTagihan(a) {
 
 /** Bagian tagihan satu anggota di satu bulan yang BELUM dibayar; null bila tidak ada. */
 function sisaTagihanAnggota_(id, tahun, bulan) {
-  const b = hitungTagihanBulanan(tahun, bulan, id).baris[0];
+  return sisaDariTagihan_(hitungTagihanBulanan(tahun, bulan, id, true).baris[0]);
+}
+
+function sisaDariTagihan_(b) {
   if (!b || b.selesai) return null;
   const s = b.status_proses;
   const r = {
@@ -38,6 +41,12 @@ function sisaTagihanAnggota_(id, tahun, bulan) {
   return r.jumlah > 0 ? r : null;
 }
 
+/** Sebelum menjadi anggota (atau mendaftar setelah tgl 10) belum ada tagihan bulan itu. */
+function belumJadiAnggota_(tanggalMasuk, tahun, bulan) {
+  const masuk = tanggalMasuk ? new Date(tanggalMasuk) : null;
+  return !!masuk && !isNaN(masuk.getTime()) && masuk >= new Date(tahun, bulan - 1, 11);
+}
+
 /** Daftar bulan yang belum dibayar satu anggota: Januari s.d. bulan berjalan tahun buku aktif. */
 function apiTunggakan(id) {
   requireRole(['admin', 'operator']);
@@ -46,11 +55,9 @@ function apiTunggakan(id) {
   if (!anggota) throw new Error('Anggota tidak ditemukan.');
   const periode = periodeBawaan_(), kini = new Date();
   validateTahunAktif(periode.tahun);
-  const masuk = anggota.tanggal_masuk ? new Date(anggota.tanggal_masuk) : null;
   const daftar = [];
   for (let b = 1; b <= periode.bulan; b++) {
-    // sebelum menjadi anggota (atau mendaftar setelah tgl 10) belum ada tagihan
-    if (masuk && !isNaN(masuk.getTime()) && masuk >= new Date(periode.tahun, b - 1, 11)) continue;
+    if (belumJadiAnggota_(anggota.tanggal_masuk, periode.tahun, b)) continue;
     const r = sisaTagihanAnggota_(String(id), periode.tahun, b);
     if (!r) continue;
     r.bulan = b;
