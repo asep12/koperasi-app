@@ -500,6 +500,31 @@ dengan file ini. Lalu deploy ulang (New version).
 
     #navbawah { display: none; }
     .hp-saja { display: none; }
+    .menu button small { display: block; font-size: 11px; font-weight: 400; color: #A9C4BA; margin-top: 1px; }
+    .menu button > span:not(.badge):not(.ic) { text-align: left; line-height: 1.3; }
+
+    /* ================= CATAT TRANSAKSI: PILIHAN ================= */
+    .tabs.pilih { display: block; padding-bottom: 10px; }
+    .pilih h3 { font-size: 14px; margin: 0 0 8px; color: var(--ink); }
+    .pilih-grup { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .pilih-grup button { text-align: left; padding: 12px 14px; border-radius: 12px; }
+    .pilih-grup b { display: block; color: var(--ink); font-size: 13.5px; line-height: 1.35; }
+    .pilih-grup small { display: block; font-size: 12px; font-weight: 400; margin-top: 2px; color: var(--muted); }
+    .pilih-grup button:hover { border-color: var(--pine); }
+    .pilih-grup button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .pilih-grup button.on b, .pilih-grup button.on small { color: #fff; }
+    #p-transaksi .card-b:not(:has(.tabpane.on)) { display: none; }
+    #p-transaksi .card-b { scroll-margin-top: 80px; }
+
+    /* ================= LIHAT DATA ================= */
+    .teks-belum { color: var(--bad); font-weight: 600; }
+    .teks-nanti { color: #8A6A1B; }
+    .baris-jumlah td { font-weight: 700; }
+    .tabel-bulan td, .tabel-bulan th { padding-left: 7px; padding-right: 7px; font-size: 12.5px; }
+    .tabel-bulan td:first-child, .tabel-bulan th:first-child { position: sticky; left: 0; background: var(--white); z-index: 1; }
+    .tabel-bulan th:first-child { background: var(--pine-soft); }
+    @media (max-width: 640px) { .pilih-grup { grid-template-columns: 1fr 1fr; gap: 8px; } .pilih-grup button { padding: 10px; }
+      .tabel-bulan td:first-child { max-width: 120px; } }
 
     /* ================= BERANDA ================= */
     .sapa { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
@@ -717,15 +742,17 @@ dengan file ini. Lalu deploy ulang (New version).
       </div>
     </div>
     <nav class="menu" id="menu" aria-label="Menu utama">
-      <div class="menu-label">Harian</div>
+      <div class="menu-label">Mengerjakan</div>
       <button data-g="beranda" data-ic="home"><span>Beranda</span>
         <span class="badge" id="badge-pending" style="display:none"></span></button>
-      <button data-g="anggota" data-ic="users"><span>Anggota</span></button>
-      <button data-g="transaksi" data-ic="clipboard"><span>Transaksi</span></button>
-      <button data-g="bulanan" data-ic="calendar"><span>Bulanan</span>
+      <button data-g="transaksi" data-ic="clipboard"><span>Catat Transaksi<small>Uang masuk &amp; keluar</small></span></button>
+      <button data-g="bulanan" data-ic="calendar"><span>Tagihan Bulanan<small>Potong gaji tiap bulan</small></span>
         <span class="badge" id="badge-bulanan" style="display:none"></span></button>
-      <button data-g="keuangan" data-ic="chart"><span>Keuangan</span></button>
-      <div class="menu-label admin-only">Administrasi</div>
+      <div class="menu-label">Melihat</div>
+      <button data-g="data" data-ic="search"><span>Lihat Data<small>Per bulan, per anggota, kas</small></span></button>
+      <button data-g="laporan" data-ic="chart"><span>Laporan<small>Siap cetak, SHU, RAT</small></span></button>
+      <div class="menu-label">Mengatur</div>
+      <button data-g="anggota" data-ic="users"><span>Anggota<small>Tambah &amp; ubah data</small></span></button>
       <button data-g="pengaturan" data-ic="gear" class="admin-only"><span>Pengaturan</span></button>
     </nav>
     <div class="who">
@@ -767,8 +794,8 @@ dengan file ini. Lalu deploy ulang (New version).
           <div><h2 id="sapa-judul">Selamat datang</h2>
             <p id="sapa-sub">Ringkasan koperasi hari ini.</p></div>
           <div class="aksi-baris sapa-aksi">
-            <button class="btn utama" onclick="aksiCepat('setoran')" data-ic="plus">Setoran</button>
-            <button class="btn garis" onclick="aksiCepat('pinjam')">Pinjaman</button>
+            <button class="btn utama" onclick="keHal('transaksi')" data-ic="plus">Catat transaksi</button>
+            <button class="btn garis" onclick="keHal('perbulan')">Lihat data</button>
             <button class="btn garis" onclick="keHal('bulanan')">Tagihan bulan ini</button>
           </div>
         </div>
@@ -838,7 +865,7 @@ dengan file ini. Lalu deploy ulang (New version).
       <div class="page" id="p-rekap">
         <div class="card">
           <div class="card-h">
-            <h2>Rekap per Anggota <small class="h-ket">dalam rupiah</small></h2>
+            <h2>Simpanan tiap anggota <small class="h-ket">dalam rupiah</small></h2>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <input id="rk-cari" placeholder="Cari nama / ID…" aria-label="Cari anggota" style="width:180px">
               <select id="rk-tampil" aria-label="Pilih anggota yang ditampilkan" style="width:auto">
@@ -861,6 +888,80 @@ dengan file ini. Lalu deploy ulang (New version).
         </div>
       </div>
 
+      <!-- ========== LIHAT DATA: PER BULAN ========== -->
+      <div class="page" id="p-perbulan">
+        <div class="card">
+          <div class="card-h"><h2>Pembayaran per bulan <small class="h-ket">dalam rupiah</small></h2>
+            <div class="filter-bar">
+              <input id="pb-cari" placeholder="Cari nama / ID…" aria-label="Cari anggota">
+              <select id="pb-jenis" aria-label="Jenis pembayaran">
+                <option value="">Semua pembayaran</option>
+                <option value="wajib">Simpanan wajib</option>
+                <option value="sukarela">Simpanan sukarela</option>
+                <option value="pokok">Simpanan pokok</option>
+                <option value="angsuran,jasa">Angsuran + jasa</option>
+                <option value="jasa">Jasa pinjaman saja</option>
+              </select>
+              <select id="pb-tahun" aria-label="Tahun"></select>
+              <button class="btn utama kecil" id="b-pb-cetak">Cetak</button>
+            </div>
+          </div>
+          <div class="note info" id="pb-ket" style="margin-bottom:12px"></div>
+          <div class="scroll tabel-bulan" id="tabel-perbulan"><div class="kosong">Memuat…</div></div>
+        </div>
+      </div>
+
+      <!-- ========== LIHAT DATA: PER ANGGOTA ========== -->
+      <div class="page" id="p-buku">
+        <div class="card">
+          <div class="card-h"><h2>Buku anggota <small class="h-ket">dalam rupiah</small></h2>
+            <div class="filter-bar">
+              <select id="bk-agt" aria-label="Pilih anggota" style="min-width:200px"></select>
+              <select id="bk-tahun" aria-label="Tahun"><option value="">Semua tahun</option></select>
+              <button class="btn utama kecil" id="b-bk-cetak">Cetak</button>
+              <button class="btn garis kecil" id="b-bk-profil">Buka profil</button>
+            </div>
+          </div>
+          <div class="stats" id="bk-ringkas" style="display:none"></div>
+          <div class="scroll" id="tabel-buku"><div class="kosong">Pilih nama anggota di atas.</div></div>
+        </div>
+      </div>
+
+      <!-- ========== LIHAT DATA: PINJAMAN ========== -->
+      <div class="page" id="p-pinjaman">
+        <div class="card">
+          <div class="card-h"><h2>Daftar pinjaman <small class="h-ket">dalam rupiah</small></h2>
+            <div class="filter-bar">
+              <input id="pj-cari" placeholder="Cari nama / ID…" aria-label="Cari anggota">
+              <select id="pj-status" aria-label="Status pinjaman">
+                <option value="aktif">Belum lunas</option>
+                <option value="lunas">Sudah lunas</option>
+                <option value="">Semua pinjaman</option>
+              </select>
+              <button class="btn utama kecil" id="b-pj-cetak">Cetak</button>
+            </div>
+          </div>
+          <div class="scroll" id="tabel-pinjaman"><div class="kosong">Memuat…</div></div>
+        </div>
+      </div>
+
+      <!-- ========== LIHAT DATA: BELUM BAYAR ========== -->
+      <div class="page" id="p-belum">
+        <div class="card">
+          <div class="card-h"><h2>Belum bayar <small class="h-ket">dalam rupiah</small></h2>
+            <div class="filter-bar">
+              <input id="bl-cari" placeholder="Cari nama / ID…" aria-label="Cari anggota">
+              <select id="bl-tampil" aria-label="Tagihan yang ditampilkan">
+                <option value="">Termasuk bulan ini</option>
+                <option value="lewat">Hanya bulan yang sudah lewat</option>
+              </select>
+              <button class="btn utama kecil" id="b-bl-cetak">Cetak</button>
+            </div>
+          </div>
+          <div class="scroll" id="tabel-belum"><div class="kosong">Memuat…</div></div>
+        </div>
+      </div>
+
       <!-- ========== PROFIL ANGGOTA ========== -->
       <div class="page" id="p-profil">
         <div class="profil-kepala">
@@ -876,7 +977,8 @@ dengan file ini. Lalu deploy ulang (New version).
               <button class="btn garis kecil" onclick="aksiAnggota('bayar')">Bayar angsuran</button>
             </div>
             <div class="aksi-baris">
-              <button class="btn garis kecil" onclick="if(DETAIL)bukaModalAnggota(DETAIL.profil)">Edit data</button>
+              <button class="btn garis kecil" onclick="if(DETAIL)bukaBuku(DETAIL.profil.id)">Lihat buku</button>
+              <button class="btn garis kecil" onclick="if(DETAIL)bukaModalAnggota(DETAIL.profil)">Ubah data</button>
               <span id="detail-aksi" class="aksi-baris"></span>
             </div>
           </div>
@@ -906,7 +1008,7 @@ dengan file ini. Lalu deploy ulang (New version).
       <!-- ========== RIWAYAT TRANSAKSI ========== -->
       <div class="page" id="p-riwayat">
         <div class="card">
-          <div class="card-h"><h2>Riwayat Transaksi</h2>
+          <div class="card-h"><h2>Semua transaksi</h2>
             <div class="filter-bar">
               <select id="riw-jenis">
                 <option value="semua">Semua jenis</option>
@@ -937,28 +1039,35 @@ dengan file ini. Lalu deploy ulang (New version).
       <!-- ========== TRANSAKSI ========== -->
       <div class="page" id="p-transaksi">
         <div class="card">
-          <div class="tabs">
-            <button data-f="setoran" class="on">Setoran</button>
-            <button data-f="tagihan">Bayar Tagihan</button>
-            <button data-f="ambil">Pengambilan</button>
-            <button data-f="pinjam">Pinjaman</button>
-            <button data-f="bayar">Bayar Angsuran</button>
-            <button data-f="migrasi">Migrasi</button>
+          <div class="tabs pilih">
+            <h3>Uang masuk</h3>
+            <div class="pilih-grup">
+              <button data-f="tagihan"><b>Bayar tagihan bulanan</b><small>Anggota bayar sendiri, tidak dipotong gaji</small></button>
+              <button data-f="setoran"><b>Simpanan / tabungan</b><small>Menabung di luar potongan rutin</small></button>
+              <button data-f="bayar"><b>Cicilan tambahan / pelunasan</b><small>Membayar pinjaman lebih cepat</small></button>
+              <button data-f="pemasukan"><b>Pemasukan lain</b><small>Misalnya bunga bank</small></button>
+            </div>
+            <h3>Uang keluar</h3>
+            <div class="pilih-grup">
+              <button data-f="pinjam"><b>Pinjaman baru</b><small>Anggota meminjam atau menambah pinjaman</small></button>
+              <button data-f="ambil"><b>Penarikan sukarela</b><small>Anggota mengambil tabungannya</small></button>
+              <button data-f="belanja"><b>Belanja / biaya koperasi</b><small>ATK, transport, honor, dan lainnya</small></button>
+            </div>
           </div>
           <div class="card-b">
 
-            <div class="tabpane on" id="f-setoran">
+            <div class="tabpane" id="f-setoran">
               <label>Anggota</label><input id="set-agt" class="sel-agt" list="dl-anggota" placeholder="Ketik nama anggota…" autocomplete="off">
               <div class="note info" id="set-saldo" style="display:none"></div>
               <div class="grid2">
                 <div><label>Jenis</label>
                   <select id="set-jenis">
-                    <option value="wajib">Wajib</option>
                     <option value="sukarela">Sukarela</option>
+                    <option value="wajib">Wajib</option>
                     <option value="pokok">Pokok (sekali)</option>
                   </select></div>
                 <div><label>Nominal (Rp)</label>
-                  <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="set-nom" value="50000"></div>
+                  <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="set-nom"></div>
               </div>
               <label>Keterangan (opsional)</label><input id="set-ket">
               <button class="btn utama blok" id="b-setoran">Simpan Setoran</button>
@@ -996,7 +1105,7 @@ dengan file ini. Lalu deploy ulang (New version).
               <div class="grid2">
                 <div><label>Pokok Pinjaman (Rp)</label>
                   <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="pjm-nom"></div>
-                <div><label>Tenor (bulan, maks 30)</label>
+                <div><label>Lama angsuran (bulan, maks 30)</label>
                   <input type="number" id="pjm-tenor" value="10" min="1" max="30"></div>
               </div>
               <div class="grid2">
@@ -1013,7 +1122,7 @@ dengan file ini. Lalu deploy ulang (New version).
             <div class="tabpane" id="f-bayar">
               <div class="note emas">Untuk pembayaran <b>tambahan</b>: cicil ekstra atau pelunasan
                 dipercepat. Tagihan bulanan tetap ditagih. Untuk membayar tagihan bulan
-                tertentu, pakai tab <b>Bayar Tagihan</b>.</div>
+                tertentu, pilih <b>Bayar tagihan bulanan</b>.</div>
               <label>Anggota</label><input id="byr-agt" class="sel-agt" list="dl-anggota" placeholder="Ketik nama anggota…" autocomplete="off">
               <label>Pinjaman</label>
               <select id="byr-pjm" disabled><option value="">— pilih anggota dulu —</option></select>
@@ -1028,39 +1137,33 @@ dengan file ini. Lalu deploy ulang (New version).
                 <label>Nominal Pembayaran (Rp)</label>
                 <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="byr-nom"></div>
               <div class="note info" id="byr-total" style="display:none"></div>
-              <label>Keterangan (opsional)</label><input id="byr-ket" placeholder="mis. bayar 3 tenor sekaligus">
+              <label>Keterangan (opsional)</label><input id="byr-ket" placeholder="mis. bayar 3 bulan sekaligus">
               <button class="btn utama blok" id="b-bayar">Catat Pembayaran</button>
             </div>
 
-            <div class="tabpane" id="f-migrasi">
-              <div class="note emas">Khusus pinjaman lama dari Excel yang masih
-                berjalan. Tanpa kas keluar — murni catatan historis.</div>
-              <label>Anggota</label><input id="mig-agt" class="sel-agt" list="dl-anggota" placeholder="Ketik nama anggota…" autocomplete="off">
-              <div class="grid2">
-                <div><label>Sisa Pinjaman (Rp)</label>
-                  <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="mig-sisa"></div>
-                <div><label>Sisa Tenor (bulan)</label>
-                  <input type="number" id="mig-tenor" min="1"></div>
-              </div>
-              <div class="grid2">
-                <div><label>Bulan Pencairan Asli</label>
-                  <select id="mig-bln">
-                    <option value="1">Januari</option><option value="2">Februari</option>
-                    <option value="3">Maret</option><option value="4">April</option>
-                    <option value="5">Mei</option><option value="6">Juni</option>
-                    <option value="7">Juli</option><option value="8">Agustus</option>
-                    <option value="9">September</option><option value="10">Oktober</option>
-                    <option value="11">November</option><option value="12">Desember</option>
-                  </select></div>
-                <div><label>Tahun Pencairan Asli</label>
-                  <input type="number" id="mig-thn" placeholder="2025"></div>
-              </div>
-              <label>Angsuran pokok/bulan (kosong = sisa ÷ tenor)</label>
-              <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="mig-angs" placeholder="otomatis">
-              <div class="note info">Sisa pinjaman = sisa POKOK seperti di Excel. Jasa ditagih
-                tiap bulan dari sisa pokok (persen dari Pengaturan tahun aktif).</div>
-              <label>Keterangan (opsional)</label><input id="mig-ket">
-              <button class="btn utama blok" id="b-migrasi">Catat Pinjaman Migrasi</button>
+            <div class="tabpane" id="f-belanja">
+            <div class="grid2">
+              <div><label>Untuk apa</label><select id="bb-akun"></select></div>
+              <div><label>Nominal (Rp)</label>
+                <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="bb-nom"></div>
+            </div>
+            <label>Keterangan (wajib)</label>
+            <input id="bb-ket" placeholder="contoh: Transport jenguk Bu Nina">
+            <button class="btn utama blok" id="b-beban">Catat Pengeluaran</button>
+            </div>
+
+            <div class="tabpane" id="f-pemasukan">
+            <div class="grid2">
+              <div><label>Jenis</label>
+                <select id="pl-jenis">
+                  <option value="masuk">Pemasukan lain (uang masuk)</option>
+                  <option value="susut" class="admin-only">Penyusutan barang inventaris (tanpa uang)</option>
+                </select></div>
+              <div><label>Nominal (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="pl-nom"></div>
+            </div>
+            <label>Keterangan</label>
+            <input id="pl-ket" placeholder="contoh: Bunga bank bulan ini">
+            <button class="btn utama blok" id="b-pemasukan">Simpan</button>
             </div>
 
           </div>
@@ -1070,40 +1173,17 @@ dengan file ini. Lalu deploy ulang (New version).
       <!-- ========== KAS ========== -->
       <div class="page" id="p-kas">
         <div class="card">
-          <div class="card-h"><h2>Catat Beban / Pengeluaran</h2></div>
-          <div class="card-b">
-            <div class="grid2">
-              <div><label>Kategori</label><select id="bb-akun"></select></div>
-              <div><label>Nominal (Rp)</label>
-                <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="bb-nom"></div>
-            </div>
-            <label>Keterangan (wajib)</label>
-            <input id="bb-ket" placeholder="contoh: Transport jenguk Bu Nina">
-            <button class="btn utama blok" id="b-beban">Catat Pengeluaran</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-h"><h2>Pemasukan Lain-lain &amp; Penyusutan</h2></div>
-          <div class="card-b">
-            <div class="grid2">
-              <div><label>Jenis</label>
-                <select id="pl-jenis">
-                  <option value="masuk">Penghasilan lain-lain (kas masuk)</option>
-                  <option value="susut" class="admin-only">Penyusutan inventaris (tanpa kas)</option>
-                </select></div>
-              <div><label>Nominal (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="pl-nom"></div>
-            </div>
-            <label>Keterangan</label>
-            <input id="pl-ket" placeholder="contoh: Bunga bank bulan ini">
-            <button class="btn utama blok" id="b-pemasukan">Catat Pemasukan / Penyusutan</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-h"><h2>Mutasi Kas</h2>
+          <div class="card-h"><h2>Kas per bulan</h2>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <select id="kas-bulan" style="width:140px">
+              <select id="kas-tahun" aria-label="Tahun" style="width:auto"></select>
+            </div>
+          </div>
+          <div class="scroll" id="kas-perbulan"><div class="kosong">Memuat…</div></div>
+        </div>
+        <div class="card" id="kartu-rinci-kas">
+          <div class="card-h"><h2>Rincian uang masuk &amp; keluar</h2>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <select id="kas-bulan" aria-label="Bulan" style="width:140px">
                 <option value="0">Semua bulan</option>
                 <option value="1">Januari</option><option value="2">Februari</option>
                 <option value="3">Maret</option><option value="4">April</option>
@@ -1112,7 +1192,6 @@ dengan file ini. Lalu deploy ulang (New version).
                 <option value="9">September</option><option value="10">Oktober</option>
                 <option value="11">November</option><option value="12">Desember</option>
               </select>
-              <button class="btn utama kecil" onclick="muatKas(this)">Tampilkan</button>
             </div>
           </div>
           <div class="stats" id="kas-ringkas" style="display:none"></div>
@@ -1140,9 +1219,9 @@ dengan file ini. Lalu deploy ulang (New version).
           <div class="filter-bar" id="tg-aksi" style="display:none;margin-top:12px">
             <button class="btn garis" id="b-tg-daftar">Cetak Daftar Tagihan</button>
             <button class="btn garis" id="b-tg-slip">Cetak Slip Tagihan (6/lembar)</button>
-            <button class="btn utama admin-only" id="b-tg-proses">Proses Potong Gaji (yang dicentang)</button>
-            <button class="btn garis bahaya-garis admin-only" id="b-tg-batal" style="display:none">Batalkan pembukuan bulan ini</button>
-            <button class="btn garis admin-only" id="b-tg-pulih" style="display:none">Pulihkan pembukuan yang dibatalkan</button>
+            <button class="btn utama admin-only" id="b-tg-proses">Catat potong gaji (yang dicentang)</button>
+            <button class="btn garis bahaya-garis admin-only" id="b-tg-batal" style="display:none">Batalkan catatan bulan ini</button>
+            <button class="btn garis admin-only" id="b-tg-pulih" style="display:none">Pulihkan catatan yang dibatalkan</button>
             <span id="tg-progres" style="font-size:13px;color:var(--muted)"></span>
           </div>
         </div>
@@ -1151,12 +1230,12 @@ dengan file ini. Lalu deploy ulang (New version).
           <div class="card-h"><h2>Jasa simpanan sukarela <small class="h-ket">akhir bulan</small></h2></div>
           <div class="card-b">
             <p class="teks-bantu">Rumus mengikuti Pengaturan tahun buku (bawaan: saldo sukarela terendah bulan ini × 1%).
-              Hitung dulu (status DRAFT, masih bisa diperiksa di sheet), lalu posting untuk
-              mengunci &amp; membuat jurnal. Berlaku untuk <b>bulan yang dipilih di atas</b>
+              Hitung dulu dan periksa hasilnya, lalu klik <b>Simpan &amp; kunci</b> supaya
+              masuk ke saldo anggota. Berlaku untuk <b>bulan yang dipilih di atas</b>
               (<span id="jasa-periode">—</span>); kerjakan di akhir bulan, setelah semua penarikan diinput.</p>
             <div class="aksi-baris">
               <button class="btn utama" id="b-jasa">Hitung jasa sukarela</button>
-              <button class="btn emas admin-only" id="b-posting">Posting &amp; kunci</button>
+              <button class="btn emas admin-only" id="b-posting">Simpan &amp; kunci</button>
               <button class="btn garis admin-only" id="b-jasa-susulan">Jasa bulan yang terlewat…</button>
               <button class="btn garis bahaya-garis admin-only" id="b-jasa-batal">Batalkan jasa…</button>
             </div>
@@ -1165,13 +1244,13 @@ dengan file ini. Lalu deploy ulang (New version).
           </div>
         </div>
         <details class="card lainnya">
-          <summary>Alat lain: generate angsuran saja &amp; sheet struk potongan lama</summary>
+          <summary>Alat lain: catat angsuran saja &amp; struk potongan lama</summary>
           <div class="card-b">
-            <p class="teks-bantu">Biasanya tidak perlu — "Proses potong gaji" di atas sudah mencatat angsuran.
+            <p class="teks-bantu">Biasanya tidak perlu — "Catat potong gaji" di atas sudah mencatat angsuran.
               Gunakan hanya bila ingin membuat angsuran semua pinjaman tanpa setoran simpanan.</p>
             <div class="aksi-baris">
-              <button class="btn garis" id="b-angsuran">Generate angsuran bulan terpilih</button>
-              <button class="btn garis" id="b-struk">Tulis sheet struk_potongan</button>
+              <button class="btn garis" id="b-angsuran">Catat angsuran bulan terpilih</button>
+              <button class="btn garis" id="b-struk">Tulis struk potongan ke Spreadsheet</button>
             </div>
             <div class="note info" id="h-tengah" style="display:none"></div>
           </div>
@@ -1205,7 +1284,7 @@ dengan file ini. Lalu deploy ulang (New version).
           <div class="card-b polos" id="area-shu"><div class="kosong">Memuat…</div></div>
         </div>
         <div class="card">
-          <div class="card-h"><h2>Generate Laporan ke Spreadsheet</h2></div>
+          <div class="card-h"><h2>Tulis laporan ke Google Spreadsheet</h2></div>
           <div class="card-b aksi">
             <button class="btn garis" data-lap="labarugi">Laba Rugi</button>
             <button class="btn garis" data-lap="neraca">Neraca</button>
@@ -1274,11 +1353,11 @@ dengan file ini. Lalu deploy ulang (New version).
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <select id="log-aksi" style="width:140px">
                 <option value="SEMUA">Semua aksi</option>
-                <option value="INSERT">INSERT</option>
-                <option value="EDIT">EDIT</option>
-                <option value="VOID">VOID</option>
-                <option value="APPROVE">APPROVE</option>
-                <option value="REJECT">REJECT</option>
+                <option value="INSERT">Tambah</option>
+                <option value="EDIT">Ubah</option>
+                <option value="VOID">Dibatalkan</option>
+                <option value="APPROVE">Setujui</option>
+                <option value="REJECT">Tolak</option>
               </select>
               <select id="log-limit" style="width:110px">
                 <option value="50">50 terakhir</option>
@@ -1298,7 +1377,7 @@ dengan file ini. Lalu deploy ulang (New version).
           <button data-f="th-identitas" class="on">Identitas Koperasi</button>
           <button data-f="th-rat">Tahun Buku &amp; RAT</button>
           <button data-f="th-tutup">Tutup Buku</button>
-          <button data-f="th-import">Import Data Awal</button>
+          <button data-f="th-import">Pindahan dari Excel</button>
         </div>
         <div class="tabpane on" id="f-th-identitas">
         <div class="card">
@@ -1431,7 +1510,7 @@ dengan file ini. Lalu deploy ulang (New version).
         </div>
         <div class="tabpane" id="f-th-import">
         <div class="card" id="kartu-migrasi">
-          <div class="card-h"><h2>Migrasi dari Excel pembukuan</h2></div>
+          <div class="card-h"><h2>Pindahkan data dari Excel pembukuan</h2></div>
           <div class="card-b">
             <p class="teks-bantu">Memindahkan pembukuan Excel ke aplikasi: anggota, saldo 31 Desember 2025, pembagian SHU 2025,
               lalu setiap setoran, angsuran, pinjaman, pengambilan, dan pengeluaran kas bulan demi bulan.
@@ -1441,14 +1520,14 @@ dengan file ini. Lalu deploy ulang (New version).
             <div class="note awas" id="mig-peringatan">Data anggota &amp; transaksi yang ada sekarang akan <b>diganti</b> dengan data Excel.
               Pengguna, pengaturan, dan identitas koperasi tidak berubah. Salinan spreadsheet dibuat otomatis sebelum mulai.</div>
             <div class="aksi-baris" style="margin-top:14px">
-              <button class="btn utama" id="b-mig-mulai">Jalankan migrasi</button>
+              <button class="btn utama" id="b-mig-mulai">Mulai pindahkan</button>
               <button class="btn garis" id="b-mig-muat">Periksa lagi</button>
             </div>
             <div class="note info" id="mig-hasil" style="display:none"></div>
           </div>
         </div>
         <div class="card">
-          <div class="card-h"><h2>Import Saldo Awal (CSV / tempel dari Excel)</h2></div>
+          <div class="card-h"><h2>Isi saldo awal (CSV / tempel dari Excel)</h2></div>
           <div class="card-b form">
             <div class="note emas">Format per baris: <b>id_anggota/nama ; jenis ; nominal</b>
               — pemisah titik-koma atau tab (hasil copy dari Excel). Koma tidak bisa dipakai sebagai
@@ -1468,7 +1547,40 @@ dengan file ini. Lalu deploy ulang (New version).
         </div>
 
         <div class="card">
-          <div class="card-h"><h2>Import Pinjaman Migrasi (massal)</h2></div>
+          <div class="card-h"><h2>Catat satu pinjaman lama dari Excel</h2></div>
+          <div class="card-b form">
+              <div class="note emas">Khusus pinjaman lama dari Excel yang masih
+                berjalan. Tanpa kas keluar — murni catatan historis.</div>
+              <label>Anggota</label><input id="mig-agt" class="sel-agt" list="dl-anggota" placeholder="Ketik nama anggota…" autocomplete="off">
+              <div class="grid2">
+                <div><label>Sisa Pinjaman (Rp)</label>
+                  <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="mig-sisa"></div>
+                <div><label>Sisa lama angsuran (bulan)</label>
+                  <input type="number" id="mig-tenor" min="1"></div>
+              </div>
+              <div class="grid2">
+                <div><label>Bulan Pencairan Asli</label>
+                  <select id="mig-bln">
+                    <option value="1">Januari</option><option value="2">Februari</option>
+                    <option value="3">Maret</option><option value="4">April</option>
+                    <option value="5">Mei</option><option value="6">Juni</option>
+                    <option value="7">Juli</option><option value="8">Agustus</option>
+                    <option value="9">September</option><option value="10">Oktober</option>
+                    <option value="11">November</option><option value="12">Desember</option>
+                  </select></div>
+                <div><label>Tahun Pencairan Asli</label>
+                  <input type="number" id="mig-thn" placeholder="2025"></div>
+              </div>
+              <label>Angsuran pokok/bulan (kosong = sisa ÷ lama angsuran)</label>
+              <input type="text" inputmode="numeric" autocomplete="off" data-rupiah id="mig-angs" placeholder="otomatis">
+              <div class="note info">Sisa pinjaman = sisa POKOK seperti di Excel. Jasa ditagih
+                tiap bulan dari sisa pokok (persen dari Pengaturan tahun aktif).</div>
+              <label>Keterangan (opsional)</label><input id="mig-ket">
+              <button class="btn utama blok" id="b-migrasi">Catat pinjaman lama</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2>Pindahkan banyak pinjaman lama sekaligus</h2></div>
           <div class="card-b form">
             <div class="note emas">Format per baris: <b>nama ; sisa_pinjaman ; tenor_sisa ;
               bulan_asli ; tahun_asli ; angsuran_pokok</b> (bulan, tahun &amp; angsuran boleh
@@ -1477,7 +1589,7 @@ dengan file ini. Lalu deploy ulang (New version).
             <label>Tempel data di sini</label>
             <textarea id="impm-teks" rows="8" style="font-family:monospace;font-size:12px"
               placeholder="NAMA ANGGOTA, S.Pd;10000000;15;12;2025"></textarea>
-            <button class="btn utama blok" id="b-import-migrasi">Proses Import Migrasi</button>
+            <button class="btn utama blok" id="b-import-migrasi">Proses pinjaman lama</button>
             <div class="note info" id="h-import-migrasi" style="display:none"></div>
           </div>
         </div>
@@ -1500,7 +1612,7 @@ dengan file ini. Lalu deploy ulang (New version).
             <label>Peran</label>
             <select id="pg-peran">
               <option value="operator">Operator — input & proses harian</option>
-              <option value="admin">Admin — semua akses (approve, void, posting)</option>
+              <option value="admin">Admin — semua akses (menyetujui, membatalkan, mengunci)</option>
             </select>
             <button class="btn utama blok" id="b-pengguna">Daftarkan Pengguna</button>
           </div>
@@ -1579,7 +1691,7 @@ dengan file ini. Lalu deploy ulang (New version).
         <input id="keluar-alasan" placeholder="mis. Pindah tugas / Pensiun">
         <div class="note emas">Pinjaman aktif dilunasi dari simpanan, seluruh simpanan
           dikembalikan, kas &amp; jurnal dicatat otomatis, lalu status anggota menjadi
-          <b>keluar</b>. Setiap transaksinya tetap bisa di-VOID jika salah.</div>
+          <b>keluar</b>. Setiap transaksinya tetap bisa dibatalkan jika salah.</div>
         <button class="btn bahaya blok" id="b-proses-keluar">Proses Keluar</button>
       </div>
     </div>
@@ -1627,9 +1739,9 @@ dengan file ini. Lalu deploy ulang (New version).
 
 <nav id="navbawah" aria-label="Navigasi bawah">
   <button data-g="beranda" data-ic="home"><span>Beranda</span></button>
-  <button data-g="anggota" data-ic="users"><span>Anggota</span></button>
-  <button data-g="transaksi" data-ic="clipboard"><span>Transaksi</span></button>
-  <button data-g="bulanan" data-ic="calendar"><span>Bulanan</span></button>
+  <button data-g="transaksi" data-ic="clipboard"><span>Catat</span></button>
+  <button data-g="bulanan" data-ic="calendar"><span>Tagihan</span></button>
+  <button data-g="data" data-ic="search"><span>Lihat Data</span></button>
   <button id="nav-lainnya" data-ic="more"><span>Lainnya</span></button>
 </nav>
 <script>
@@ -1771,20 +1883,20 @@ dengan file ini. Lalu deploy ulang (New version).
   }
 
   // ================= NAVIGASI =================
-  const JUDUL = { dashboard:'Beranda', anggota:'Anggota', rekap:'Rekap per Anggota', profil:'Profil Anggota',
-    transaksi:'Input Transaksi', riwayat:'Riwayat Transaksi', kas:'Kas & Pengeluaran',
-    bulanan:'Proses Bulanan', laporan:'Laporan & SHU', log:'Log Aktivitas',
+  const JUDUL = { dashboard:'Beranda', anggota:'Anggota', rekap:'Simpanan Anggota', profil:'Profil Anggota',
+    transaksi:'Catat Transaksi', riwayat:'Semua Transaksi', kas:'Kas per Bulan',
+    perbulan:'Pembayaran per Bulan', buku:'Buku Anggota', pinjaman:'Daftar Pinjaman', belum:'Belum Bayar',
+    bulanan:'Tagihan Bulanan', laporan:'Laporan & SHU', log:'Log Aktivitas',
     tahun:'Koperasi & Tahun Buku', pengguna:'Pengguna Aplikasi' };
   // Menu utama → halaman-halaman di dalamnya (halaman pertama = bawaan)
   const GRUP = {
-    beranda: ['dashboard'], anggota: ['anggota', 'rekap', 'profil'], transaksi: ['transaksi', 'riwayat'],
-    bulanan: ['bulanan'], keuangan: ['kas', 'laporan'], pengaturan: ['tahun', 'pengguna', 'log']
+    beranda: ['dashboard'], anggota: ['anggota', 'profil'], transaksi: ['transaksi'], bulanan: ['bulanan'],
+    data: ['perbulan', 'buku', 'rekap', 'pinjaman', 'belum', 'kas', 'riwayat'], laporan: ['laporan'], pengaturan: ['tahun', 'pengguna', 'log']
   };
   // Sub-navigasi (tab di bawah topbar) untuk grup yang berisi beberapa halaman
   const SUBNAV = {
-    anggota: [['anggota', 'Daftar Anggota'], ['rekap', 'Rekap Simpanan & Pinjaman']],
-    transaksi: [['transaksi', 'Input'], ['riwayat', 'Riwayat']],
-    keuangan: [['kas', 'Kas & Pengeluaran'], ['laporan', 'Laporan & SHU']],
+    data: [['perbulan', 'Per Bulan'], ['buku', 'Per Anggota'], ['rekap', 'Simpanan'], ['pinjaman', 'Pinjaman'],
+      ['belum', 'Belum Bayar'], ['kas', 'Kas'], ['riwayat', 'Semua Transaksi']],
     pengaturan: [['tahun', 'Koperasi & Tahun Buku'], ['pengguna', 'Pengguna'], ['log', 'Log Aktivitas']]
   };
   const grupDari = p => Object.keys(GRUP).find(k => GRUP[k].indexOf(p) !== -1) || 'beranda';
@@ -1808,9 +1920,11 @@ dengan file ini. Lalu deploy ulang (New version).
     $('subnav').style.display = sub ? '' : 'none';
     if (sub) $('subnav').innerHTML = sub.filter(x => ADMIN || ['pengguna', 'log'].indexOf(x[0]) === -1)
       .map(x => '<button data-p="' + x[0] + '" class="' + (x[0] === p ? 'on' : '') + '">' + x[1] + '</button>').join('');
+    const tabKini = sub && $('subnav').querySelector('.on');
+    if (tabKini) $('subnav').scrollLeft = tabKini.offsetLeft - 40;   // HP: tab terpilih selalu terlihat
     $('sidebar').classList.remove('buka');
     if (!opsi.tanpaHash) {
-      const hash = '#' + (p === 'profil' && DETAIL_ID ? 'profil-' + DETAIL_ID : p);
+      const hash = '#' + (p === 'profil' && DETAIL_ID ? 'profil-' + DETAIL_ID : p === 'buku' && BUKU_ID ? 'buku-' + BUKU_ID : p);
       if (location.hash !== hash) history.pushState(null, '', hash);
     }
     if (opsi.gulir) setTimeout(() => { const el = $(opsi.gulir); if (el) el.scrollIntoView({ block: 'start' }); }, 50);
@@ -1820,10 +1934,14 @@ dengan file ini. Lalu deploy ulang (New version).
     if (p === 'anggota' && ANGGOTA.length === 0) muatAnggota();
     if (p === 'rekap') muatRekap();
     if (p === 'pengguna') muatPengguna();
-    if (p === 'kas') siapkanKas();
+    if (p === 'kas') muatKas();
+    if (p === 'transaksi') siapkanBeban();
+    if (p === 'perbulan' || p === 'belum') muatPerBulan();
+    if (p === 'buku') muatBuku();
+    if (p === 'pinjaman') muatPinjaman();
     if (p === 'log' && !LOG_PERNAH) { LOG_PERNAH = true; muatLog(); }
     if (p === 'tahun') muatTahunBuku();
-    if (p === 'riwayat' && !RIW_PERNAH) muatRiwayat();
+    if (p === 'riwayat') muatRiwayat();
     if (p === 'laporan') muatSHU();
     if (p === 'laporan' && ADMIN && RAT_TAHUN_DIMUAT === null) { RAT_TAHUN_DIMUAT = 0; muatRAT(); }
     if (p === 'bulanan') muatLangkahBulanan();
@@ -1839,6 +1957,8 @@ dengan file ini. Lalu deploy ulang (New version).
     if (!PROFIL) return;
     const h = location.hash.slice(1);
     if (h.indexOf('profil-') === 0) { bukaDetail(h.slice(7), true); return; }
+    if (h.indexOf('buku-') === 0) { bukaBuku(h.slice(5), true); return; }
+    if (h === 'buku') BUKU_ID = $('bk-agt').value = '';
     if (h && h !== 'profil' && $('p-' + h)) keHal(h, { tanpaHash: true, tanpaMuat: awal });
     else if (!h || awal) keHal('dashboard', { tanpaHash: true, tanpaMuat: awal });
   }
@@ -1884,6 +2004,7 @@ dengan file ini. Lalu deploy ulang (New version).
       const wadah = grup.parentElement;
       wadah.querySelectorAll('.tabpane').forEach(p =>
         p.classList.toggle('on', p.id === (b.dataset.f ? 'f-' : 't-') + kunci));
+      if (grup.classList.contains('pilih')) wadah.querySelector('.card-b').scrollIntoView({ block: window.innerWidth <= 640 ? 'start' : 'nearest' });
     }));
   });
 
@@ -1997,7 +2118,7 @@ dengan file ini. Lalu deploy ulang (New version).
         st('wallet', 'Saldo Kas', rp(d.saldoKas)) +
         st('users', 'Anggota Aktif', d.jumlahAnggota) +
         st('coin', 'Total Simpanan', rp(d.totalSimpanan)) +
-        st('trend', 'Piutang · ' + d.jumlahPinjaman + ' pinjaman', rp(d.totalPiutang), 'emas') +
+        st('trend', 'Sisa pinjaman · ' + d.jumlahPinjaman + ' orang', rp(d.totalPiutang), 'emas') +
         st('book', 'Tahun Buku', d.tahunAktif);
       const b = $('badge-pending');
       b.style.display = d.jumlahPending > 0 ? '' : 'none';
@@ -2052,6 +2173,7 @@ dengan file ini. Lalu deploy ulang (New version).
         return '<option value="' + esc(label) + '">';
       }).join('');
       renderTabelAnggota(list);
+      isiPilihanBuku();
     });
   }
   /* Ambil ID anggota dari input ketik-untuk-cari; null jika tidak dikenal */
@@ -2257,7 +2379,7 @@ dengan file ini. Lalu deploy ulang (New version).
   const pg = (l, v) => '<div><div class="lbl">' + l + '</div><div class="nilai">' + v + '</div></div>';
   function tutupDetail() { keHal('anggota'); }
   /* Buka form transaksi dengan anggota yang sedang dilihat sudah terisi */
-  const FORM_TRX = { setoran: 'set-agt', ambil: 'amb-agt', pinjam: 'pjm-agt', bayar: 'byr-agt' };
+  const FORM_TRX = { tagihan: 'tt-agt', setoran: 'set-agt', ambil: 'amb-agt', pinjam: 'pjm-agt', bayar: 'byr-agt' };
   function aksiAnggota(jenis) {
     // Tulisan yang sama dengan daftar pilihan (nama kembar memakai ID)
     const p = DETAIL ? DETAIL.profil : null;
@@ -2275,7 +2397,7 @@ dengan file ini. Lalu deploy ulang (New version).
   function tombolVoid(jenis, id, lock) {
     if (!ADMIN || lock !== 'OPEN') return '';
     return ' <button class="btn kecil bahaya" onclick="voidTrx(\'' + jenis + '\',\'' +
-      id + '\')" title="Batalkan transaksi (void)">Batalkan</button>';
+      id + '\')" title="Batalkan transaksi">Batalkan</button>';
   }
   function chipLock(l) { return '<span class="chip ' + l.toLowerCase() + '">' + l + '</span>'; }
 
@@ -2303,7 +2425,7 @@ dengan file ini. Lalu deploy ulang (New version).
     $('t-pinjaman').innerHTML = d.pinjaman.length === 0
       ? '<div class="kosong">Belum ada pinjaman.</div>'
       : '<div class="scroll"><table><tr><th>ID</th><th>Tgl</th>' +
-        '<th class="ka">Tagihan</th><th class="ka">Sisa</th><th>Tenor</th>' +
+        '<th class="ka">Tagihan</th><th class="ka">Sisa</th><th>Lama</th>' +
         '<th>Status</th><th></th></tr>' +
         d.pinjaman.map(r => '<tr><td class="num">' + r.id +
           (r.ket.indexOf('MIGRASI') === 0 ? ' <span class="chip pending">migrasi</span>' : '') +
@@ -2325,7 +2447,7 @@ dengan file ini. Lalu deploy ulang (New version).
   }
 
   async function voidTrx(jenis, id) {
-    const alasan = await minta('Transaksi dibatalkan (void). Jejaknya tetap tersimpan, kas & jurnal ' +
+    const alasan = await minta('Transaksi dibatalkan. Jejaknya tetap tersimpan, kas & jurnal ' +
       'dibalik otomatis.', { judul: 'Batalkan ' + id + '?', label: 'Alasan pembatalan',
       placeholder: 'mis. salah input nominal', tombol: 'Batalkan transaksi', bahaya: true });
     if (alasan === null) return;
@@ -2415,7 +2537,7 @@ dengan file ini. Lalu deploy ulang (New version).
         $('pjm-gabung').style.display = '';
         $('pjm-gabung').innerHTML = PJM_AKTIF.metode === 'menurun'
           ? 'Anggota ini masih punya pinjaman <b>' + esc(PJM_AKTIF.id) + '</b> dengan sisa pokok <b>' +
-            rp(PJM_AKTIF.sisa) + '</b>. Pinjaman ini akan <b>DIGABUNG</b>: tenor &amp; angsuran ' +
+            rp(PJM_AKTIF.sisa) + '</b>. Pinjaman ini akan <b>DIGABUNG</b>: lama &amp; besar angsuran ' +
             'pokok dihitung ulang dari total sisa. Jasa mengikuti pinjaman lama (' +
             PJM_AKTIF.jasaPersen + '%/bln).'
           : '⚠️ Pinjaman aktif ' + esc(PJM_AKTIF.id) + ' masih memakai hitungan lama (jasa flat) — ' +
@@ -2482,7 +2604,7 @@ dengan file ini. Lalu deploy ulang (New version).
           t = Number($('pjm-tenor').value);
     if (!id) return toast('❌ Pilih anggota dulu.', false);
     if (!(n > 0)) return toast('❌ Isi pokok pinjaman.', false);
-    if (!(t >= 1 && t <= 30)) return toast('❌ Tenor harus 1–30 bulan.', false);
+    if (!(t >= 1 && t <= 30)) return toast('❌ Lama angsuran harus 1–30 bulan.', false);
     if (PJM_AKTIF && PJM_AKTIF.metode !== 'menurun')
       return toast('❌ Pinjaman lama anggota ini perlu dikonversi dulu oleh admin.', false);
     api('apiSubmitPinjaman', { id_anggota: id, nominal: n, tenor: t,
@@ -2498,7 +2620,7 @@ dengan file ini. Lalu deploy ulang (New version).
           tenor = Number($('mig-tenor').value), thn = Number($('mig-thn').value);
     if (!id) return toast('❌ Pilih anggota dulu.', false);
     if (!(sisa > 0)) return toast('❌ Isi sisa pinjaman.', false);
-    if (!(tenor > 0)) return toast('❌ Isi sisa tenor.', false);
+    if (!(tenor > 0)) return toast('❌ Isi sisa lama angsuran.', false);
     if (!(thn > 2000)) return toast('❌ Isi tahun pencairan asli.', false);
     api('apiSubmitMigrasi', { id_anggota: id, sisa_pokok: sisa, tenor_sisa: tenor,
       angsuran_pokok: $('mig-angs').value, bulan_asli: $('mig-bln').value, tahun_asli: thn,
@@ -2624,9 +2746,9 @@ dengan file ini. Lalu deploy ulang (New version).
       if (!$('byr-pokok').value) $('byr-pokok').value = Math.min(p.angsuranPerbulan, p.sisa);
     } else {
       el.innerHTML = 'Sisa: <b>' + rp(p.sisa) + '</b> · Angsuran normal: <b>' +
-        rp(p.angsuranPerbulan) + '</b>/bln · Tenor: ' + p.tenor + ' bln (hitungan lama/flat)' +
+        rp(p.angsuranPerbulan) + '</b>/bln · Lama: ' + p.tenor + ' bln (hitungan lama/flat)' +
         '<br>Isi <b>' + rp(p.sisa) + '</b> untuk pelunasan penuh, atau kelipatan ' +
-        rp(p.angsuranPerbulan) + ' untuk bayar beberapa tenor sekaligus.';
+        rp(p.angsuranPerbulan) + ' untuk bayar beberapa bulan sekaligus.';
     }
     totalBayar();
   }
@@ -2672,10 +2794,10 @@ dengan file ini. Lalu deploy ulang (New version).
   });
 
   // ================= KAS & BEBAN =================
-  let KAS_SIAP = false;
-  function siapkanKas() {
-    if (KAS_SIAP) return;
-    KAS_SIAP = true;
+  let KAS_SIAP = false, BEBAN_SIAP = false;
+  function siapkanBeban() {
+    if (BEBAN_SIAP) return;
+    BEBAN_SIAP = true;
     api('apiDaftarAkunBeban').then(list => {
       const grup = [];
       list.forEach(a => { if (grup.indexOf(a.grup) === -1) grup.push(a.grup); });
@@ -2683,8 +2805,7 @@ dengan file ini. Lalu deploy ulang (New version).
         list.filter(a => a.grup === g).map(a =>
           '<option value="' + esc(a.kode) + '">' + esc(a.label) + '</option>').join('') +
         '</optgroup>').join('');
-    });
-    muatKas();
+    }).catch(() => { BEBAN_SIAP = false; });
   }
 
   $('b-beban').addEventListener('click', async function() {
@@ -2696,7 +2817,7 @@ dengan file ini. Lalu deploy ulang (New version).
     api('apiSubmitBeban', { kode_akun: $('bb-akun').value, nominal: nom,
       keterangan: $('bb-ket').value }, this)
       .then(p => { toast(p, true); $('bb-nom').value = ''; $('bb-ket').value = '';
-        muatKas(); muatDashboard(); });
+        if (KAS_SIAP) muatKas(); muatDashboard(); });
   });
 
   $('b-pemasukan').addEventListener('click', async function() {
@@ -2708,33 +2829,54 @@ dengan file ini. Lalu deploy ulang (New version).
     api(jenis === 'masuk' ? 'apiSubmitPemasukanLain' : 'apiSubmitPenyusutan',
       { nominal: nom, keterangan: $('pl-ket').value }, this)
       .then(p => { toast(p, true); $('pl-nom').value = ''; $('pl-ket').value = '';
-        muatKas(); muatDashboard(); });
+        if (KAS_SIAP) muatKas(); muatDashboard(); });
   });
 
-  // Mutasi yang dibatalkan langsung dari halaman Kas; lainnya lewat Transaksi → Riwayat
+  // Mutasi yang dibatalkan langsung dari halaman Kas; lainnya lewat Lihat Data → Semua Transaksi
   const VOID_KAS = { operasional: 'beban', pendapatan_lain: 'pemasukan' };
   function tabelPenyusutan(d) {
     if (!d.penyusutan.length) return '';
-    return '<h3 style="margin:16px 0 8px;font-size:14px">Penyusutan inventaris (tanpa kas)</h3>' +
+    return '<h3 style="margin:16px 0 8px;font-size:14px">Penyusutan barang inventaris (tanpa uang)</h3>' +
       '<table><tr><th>Tgl</th><th>Keterangan</th><th class="ka">Nominal</th><th></th></tr>' +
       d.penyusutan.map(p => '<tr><td class="num">' + esc(p.tgl) + '</td><td>' + esc(p.keterangan) + '</td>' +
         '<td class="ka num">' + rp(p.nominal) + '</td><td>' +
         (d.tahunTerbuka ? tombolVoid('penyusutan', esc(p.id), 'OPEN') : '') + '</td></tr>').join('') + '</table>';
   }
+  let KAS_URUT = 0;
+  function pilihKasBulan(b) { $('kas-bulan').value = b; muatKas(); $('kartu-rinci-kas').scrollIntoView({ block: 'start' }); }
+  function renderKasBulanan(d) {
+    isiTahun('kas-tahun', d.tahunAda, d.tahun);
+    const k = d.perBulan, ada = k.bulan.filter(b => b.masuk || b.keluar);
+    const jml = x => ada.reduce((s, b) => s + b[x], 0);
+    const akhir = ada.length ? k.bulan[11].saldo : k.saldoAwal;
+    $('kas-perbulan').innerHTML = '<table><tr><th>Bulan</th><th class="ka">Masuk</th><th class="ka">Keluar</th><th class="ka">Saldo akhir</th></tr>' +
+      '<tr><td>Saldo awal ' + d.tahun + '</td><td></td><td></td><td class="ka num">' + rp(k.saldoAwal) + '</td></tr>' +
+      ada.map(b => '<tr><td><a href="#kas" onclick="pilihKasBulan(' + b.bulan + ');return false" style="color:var(--pine);font-weight:600">' +
+        NAMA_BULAN_ID[b.bulan - 1] + '</a></td><td class="ka num num-masuk">' + rp(b.masuk) + '</td><td class="ka num num-keluar">' + rp(b.keluar) +
+        '</td><td class="ka num">' + rp(b.saldo) + '</td></tr>').join('') +
+      '<tr class="baris-jumlah"><td>JUMLAH ' + d.tahun + '</td><td class="ka num">' + rp(jml('masuk')) + '</td><td class="ka num">' + rp(jml('keluar')) +
+      '</td><td class="ka num">' + rp(akhir) + '</td></tr></table>';
+  }
+  $('kas-tahun').addEventListener('change', () => muatKas());
+  $('kas-bulan').addEventListener('change', () => muatKas());
   function muatKas(b) {
+    const urut = ++KAS_URUT;
+    KAS_SIAP = true;
     $('tabel-kas').innerHTML = kerangka();
-    api('apiMutasiKas', { tahun: DATA.tahunAktif || new Date().getFullYear(),
+    api('apiMutasiKas', { tahun: $('kas-tahun').value || DATA.tahunAktif || new Date().getFullYear(),
       bulan: $('kas-bulan').value }, b).then(d => {
+      if (urut !== KAS_URUT) return;      // pilihan sudah diganti
+      renderKasBulanan(d);
       $('kas-ringkas').style.display = '';
       $('kas-ringkas').innerHTML =
-        st('down', 'Kas Masuk' + (d.bulan > 0 ? ' (bulan ' + d.bulan + ')' : ''), '<span class="num-masuk">' + rp(d.totMasuk) + '</span>') +
-        st('up', 'Kas Keluar' + (d.bulan > 0 ? ' (bulan ' + d.bulan + ')' : ''), '<span class="num-keluar">' + rp(d.totKeluar) + '</span>') +
+        st('down', 'Uang masuk ' + (d.bulan > 0 ? NAMA_BULAN_ID[d.bulan - 1] + ' ' : '') + d.tahun, '<span class="num-masuk">' + rp(d.totMasuk) + '</span>') +
+        st('up', 'Uang keluar ' + (d.bulan > 0 ? NAMA_BULAN_ID[d.bulan - 1] + ' ' : '') + d.tahun, '<span class="num-keluar">' + rp(d.totKeluar) + '</span>') +
         st('wallet', 'Saldo Kas Saat Ini', rp(d.saldoKasTotal));
       rapikanStat();
 
       const susut = tabelPenyusutan(d);
       if (d.rows.length === 0) {
-        $('tabel-kas').innerHTML = '<div class="kosong">Belum ada mutasi untuk periode ini.</div>' + susut;
+        $('tabel-kas').innerHTML = '<div class="kosong">Belum ada uang masuk atau keluar pada pilihan ini.</div>' + susut;
         return;
       }
       $('tabel-kas').innerHTML = '<table><tr><th>Tgl</th><th class="hp-sembunyi">Kategori</th>' +
@@ -2749,7 +2891,7 @@ dengan file ini. Lalu deploy ulang (New version).
           '<td class="ka num num-keluar">' + (r.keluar > 0 ? rp(r.keluar) : '') + '</td>' +
           '<td>' + chipLock(r.lock) + (d.tahunTerbuka && VOID_KAS[r.kategori]
           ? tombolVoid(VOID_KAS[r.kategori], esc(r.id), r.lock) : '') + '</td></tr>').join('') + '</table>' + susut;
-    });
+    }).catch(e => { if (urut === KAS_URUT) $('tabel-kas').innerHTML = gagalMuat(e); });
   }
 
   // ================= APPROVAL =================
@@ -2795,7 +2937,7 @@ dengan file ini. Lalu deploy ulang (New version).
   $('b-angsuran').addEventListener('click', async function() {
     const p = periodeJasa();
     if (!(await tanya('Angsuran ' + p.nama + ' dibuat untuk semua pinjaman aktif (kas masuk + jurnal).',
-      { judul: 'Generate angsuran ' + p.nama + '?', tombol: 'Generate' }))) return;
+      { judul: 'Catat angsuran ' + p.nama + '?', tombol: 'Catat' }))) return;
     api('apiGenerateAngsuran', { tahun: p.tahun, bulan: p.bulan }, this)
       .then(p => { hasilNote('h-tengah', p); muatDashboard(); });
   });
@@ -2833,11 +2975,11 @@ dengan file ini. Lalu deploy ulang (New version).
     el.style.display = '';
     el.innerHTML = '<div class="note info">' + esc(h.pesan).replace(/\n/g, '<br>') +
       '<br>Rumus: ' + esc(h.rumus) + '. Total jasa ' + esc(h.nama) + ': <b>' + rp(h.total) + '</b> untuk ' +
-      h.rincian.length + ' anggota' + (draft ? ' (' + draft + ' masih DRAFT — periksa dulu, lalu "Posting &amp; kunci")' : '') + '.' +
+      h.rincian.length + ' anggota' + (draft ? ' (' + draft + ' belum dikunci — periksa dulu, lalu "Simpan &amp; kunci")' : '') + '.' +
       '</div>' +
       (h.bulanKosong.length ? '<div class="note awas" style="margin-top:8px">⚠️ Jasa <b>' + esc(h.bulanKosong.join(', ')) +
-        '</b> ' + h.tahun + ' belum diposting, sehingga saldo dasar ' + esc(h.nama) + ' belum memuat jasa bulan-bulan itu. ' +
-        'Jangan posting dulu — gunakan <b>"Jasa bulan yang terlewat…"</b>: bulan-bulan itu dihitung berurutan dan DRAFT ini ' +
+        '</b> ' + h.tahun + ' belum dikunci, sehingga saldo dasar ' + esc(h.nama) + ' belum memuat jasa bulan-bulan itu. ' +
+        'Jangan dikunci dulu — gunakan <b>"Jasa bulan yang terlewat…"</b>: bulan-bulan itu dihitung berurutan dan hitungan ini ' +
         'ikut dihitung ulang.</div>' : '') +
       (h.rincian.length ? '<div class="scroll jasa-tabel" style="margin-top:8px"><table><tr><th>Nama</th>' +
         '<th class="ka">Saldo dasar</th><th class="ka">Jasa</th><th>Status</th></tr>' +
@@ -2849,8 +2991,8 @@ dengan file ini. Lalu deploy ulang (New version).
   }
   $('b-posting').addEventListener('click', async function() {
     const p = periodeJasa();
-    if (!(await tanya('Data jasa ' + p.nama + ' dikunci & jurnal dibuat. Tidak bisa diubah lagi.',
-      { judul: 'Posting jasa sukarela ' + p.nama + '?', tombol: 'Posting & kunci' }))) return;
+    if (!(await tanya('Jasa ' + p.nama + ' masuk ke saldo anggota dan dikunci. Tidak bisa diubah lagi.',
+      { judul: 'Simpan jasa sukarela ' + p.nama + '?', tombol: 'Simpan & kunci' }))) return;
     api('apiPostingJasa', { tahun: p.tahun, bulan: p.bulan }, this)
       .then(h => { hasilNote('h-akhir', h); muatDashboard(); });
   });
@@ -2863,17 +3005,17 @@ dengan file ini. Lalu deploy ulang (New version).
     el.style.display = '';
     el.innerHTML =
       '<div class="note info">' +
-        (h.disimpan ? '✅ Tersimpan & diposting: ' : 'Pratinjau (belum disimpan): ') +
+        (h.disimpan ? '✅ Tersimpan & dikunci: ' : 'Pratinjau (belum disimpan): ') +
         'jasa sukarela ' + (bulanBaru.length ? bulanBaru[0].namaBulan + '–' + bulanBaru[bulanBaru.length - 1].namaBulan : '—') +
         ' ' + h.tahun + ' untuk ' + h.anggota.length + ' anggota, total <b>' + rp(h.total) + '</b>.' +
-        (h.bulan.some(b => b.dihitungUlang) ? '<br>DRAFT lama dihitung ulang: ' +
+        (h.bulan.some(b => b.dihitungUlang) ? '<br>Hitungan lama dihitung ulang: ' +
           h.bulan.filter(b => b.dihitungUlang).map(b => b.namaBulan).join(', ') + '.' : '') +
-        (h.bulan.some(b => b.status === 'sudah') ? '<br>Sudah diposting sebelumnya (dilewati): ' +
+        (h.bulan.some(b => b.status === 'sudah') ? '<br>Sudah dikunci sebelumnya (dilewati): ' +
           h.bulan.filter(b => b.status === 'sudah').map(b => b.namaBulan).join(', ') + '.' : '') +
         (keluar.length ? '<br>⚠️ Termasuk anggota yang kini <b>keluar</b> (masih punya saldo di bulan itu): ' +
           keluar.map(a => esc(a.nama) + ' ' + rp(a.total)).join(', ') + ' — jasanya menjadi saldo sukarela ' +
           'yang perlu dibayarkan.' : '') +
-        (h.disimpan ? '' : '<br>Setiap bulan diposting berurutan: jasa bulan sebelumnya ikut menjadi saldo dasar bulan berikutnya.') +
+        (h.disimpan ? '' : '<br>Setiap bulan disimpan berurutan: jasa bulan sebelumnya ikut menjadi saldo dasar bulan berikutnya.') +
       '</div>' +
       (bulanBaru.length ? '<div class="scroll jasa-tabel"><table><tr><th>Nama</th>' +
         kolom.map(b => '<th class="ka">' + NAMA_BULAN_ID[b - 1].slice(0, 3) + '</th>').join('') +
@@ -2885,13 +3027,13 @@ dengan file ini. Lalu deploy ulang (New version).
           rp(bulanBaru.find(x => x.bulan === b).total) + '</b></td>').join('') +
         '<td class="ka num"><b>' + rp(h.total) + '</b></td></tr></table></div>' : '') +
       (!h.disimpan && bulanBaru.length ? '<div class="aksi-baris" style="margin-top:12px">' +
-        '<button class="btn emas" id="b-susulan-simpan">Simpan &amp; posting semua</button>' +
+        '<button class="btn emas" id="b-susulan-simpan">Simpan &amp; kunci semua</button>' +
         '<button class="btn garis" id="b-susulan-tutup">Tutup</button></div>' : '');
     if ($('b-susulan-simpan')) {
       $('b-susulan-simpan').addEventListener('click', async function() {
         if (!(await tanya('Jasa ' + bulanBaru.length + ' bulan (' + rp(h.total) + ') ditambahkan ke saldo sukarela ' +
-          h.anggota.length + ' anggota, dikunci & dijurnal. Tidak bisa diubah lagi tanpa VOID.',
-          { judul: 'Simpan jasa bulan yang terlewat?', tombol: 'Simpan & posting' }))) return;
+          h.anggota.length + ' anggota, dikunci & dijurnal. Untuk mengubahnya harus dibatalkan dulu.',
+          { judul: 'Simpan jasa bulan yang terlewat?', tombol: 'Simpan & kunci' }))) return;
         api('apiJasaSusulan', { tahun: h.tahun, bulan: h.sampaiBulan, simpan: true }, this)
           .then(x => { renderSusulan(x); muatDashboard(); toast('✅ Jasa sukarela tersimpan.', true); });
       });
@@ -2906,7 +3048,7 @@ dengan file ini. Lalu deploy ulang (New version).
     const alasan = await minta('Jasa yang dibatalkan: ' + daftar + '. Total ' + rp(r.total) + '.' +
       (r.bulan.length > 1 || r.bulan[0].bulan !== p.bulan ? '\n\nBulan sesudah ' + p.nama + ' ikut dibatalkan karena ' +
         'saldo dasarnya memuat jasa bulan sebelumnya.' : '') +
-      '\n\nSaldo sukarela anggota berkurang sebesar jasanya dan jurnal dibalik; datanya tetap tercatat sebagai VOID. ' +
+      '\n\nSaldo sukarela anggota berkurang sebesar jasanya dan jurnal dibalik; datanya tetap tercatat sebagai Dibatalkan. ' +
       'Setelah itu hitung ulang lewat "Jasa bulan yang terlewat".',
       { judul: 'Batalkan jasa sukarela mulai ' + p.nama + '?', label: 'Alasan (wajib)',
         placeholder: 'mis. September dihitung sebelum bulannya selesai', tombol: 'Batalkan jasa', bahaya: true });
@@ -2925,7 +3067,7 @@ dengan file ini. Lalu deploy ulang (New version).
     api('apiJasaSusulan', { tahun: p.tahun, bulan: p.bulan }, this).then(h => {
       if (!h.bulan.some(b => b.status === 'baru')) {
         $('jasa-pratinjau').style.display = 'none';
-        return info('Jasa sukarela Januari–' + p.nama + ' sudah lengkap diposting; tidak ada yang terlewat.');
+        return info('Jasa sukarela Januari–' + p.nama + ' sudah lengkap dikunci; tidak ada yang terlewat.');
       }
       renderSusulan(h);
     });
@@ -3031,10 +3173,10 @@ dengan file ini. Lalu deploy ulang (New version).
     });
     if (baris.length === 0) return toast('❌ Tidak ada baris valid terbaca.', false);
     if (!(await tanya('Tidak ada kas keluar — murni catatan historis.',
-      { judul: 'Import ' + baris.length + ' pinjaman migrasi?', tombol: 'Import' }))) return;
+      { judul: 'Import ' + baris.length + ' pinjaman lama?', tombol: 'Pindahkan' }))) return;
     api('apiImportPinjamanMigrasi', { baris: baris }, this).then(p => {
       const el = $('h-import-migrasi'); el.style.display = ''; el.textContent = p;
-      toast('Import migrasi selesai — lihat rincian di bawah tombol.', true);
+      toast('Pinjaman lama selesai dipindahkan — lihat rincian di bawah tombol.', true);
       muatDashboard();
     });
   });
@@ -3064,7 +3206,7 @@ dengan file ini. Lalu deploy ulang (New version).
           '<b>' + esc(KOP().jenis_koperasi) + '</b><br><b>' + esc(KOP().nama_koperasi) + '</b><br>' +
           esc(KOP().alamat) + '</div><hr>' +
         '<div class="tengah"><b>' + esc(d.judul) + '</b></div>' +
-        (d.batal ? '<div class="batal">*** DIBATALKAN (VOID) ***</div>' : '') +
+        (d.batal ? '<div class="batal">*** DIBATALKAN ***</div>' : '') +
         tbl([{ l: 'No', v: d.no }, { l: 'Tgl', v: d.tanggal },
              { l: 'Nama', v: d.nama }, { l: 'ID', v: d.id_anggota }].concat(d.rincian)) +
         '<hr><table><tr class="utama"><td>' + esc(d.utama.l) + '</td><td>' +
@@ -3083,7 +3225,7 @@ dengan file ini. Lalu deploy ulang (New version).
           '<small>' + esc(KOP().jenis_koperasi) + '<br>' + esc(KOP().alamat) + '</small></div></div>' +
         '<div style="text-align:right"><small>' + esc(d.judul) + '</small><br>' +
         '<b class="num">' + esc(d.no) + '</b></div></div>' +
-        (d.batal ? '<div class="note emas" style="text-align:center"><b>DIBATALKAN (VOID)</b></div>' : '') +
+        (d.batal ? '<div class="note emas" style="text-align:center"><b>DIBATALKAN</b></div>' : '') +
         '<table>' + baris({ l: 'Tanggal', v: d.tanggal }) +
         baris({ l: 'Anggota', v: d.nama + ' (' + d.id_anggota + ')' }) +
         d.rincian.map(baris).join('') +
@@ -3356,7 +3498,7 @@ dengan file ini. Lalu deploy ulang (New version).
     open: 'Tercatat', locked: 'Terkunci', void: 'Dibatalkan', approved: 'Disetujui', pending: 'Menunggu',
     rejected: 'Ditolak', aktif: 'Aktif', nonaktif: 'Nonaktif', keluar: 'Keluar', lunas: 'Lunas',
     tambahan: 'Tambahan', admin: 'Admin', operator: 'Operator', tercatat: 'Tercatat', belum: 'Belum',
-    migrasi: 'Migrasi', 'pinjaman baru': 'Pinjaman baru', 'ditutup/belum': 'Tidak aktif',
+    migrasi: 'Pindahan Excel', draft: 'Belum dikunci', posted: 'Sudah dikunci', 'pinjaman baru': 'Pinjaman baru', 'ditutup/belum': 'Tidak aktif',
     insert: 'Tambah', edit: 'Ubah', update: 'Ubah', delete: 'Hapus', approve: 'Setujui', reject: 'Tolak',
     setoran: 'Setoran', angsuran: 'Angsuran', pengambilan: 'Pengambilan', pinjaman: 'Pinjaman',
     operasional: 'Pengeluaran', pendapatan_lain: 'Pendapatan lain'
@@ -3414,12 +3556,12 @@ dengan file ini. Lalu deploy ulang (New version).
         aksi: st_.pengajuanMenunggu ? "keHal('approval')" : '' }));
       t.push(kartuTugas({ ikon: 'calendar', selesai: st_.anggotaDitagih > 0 && st_.belumDibukukan === 0,
         nada: tgl >= 10 && st_.belumDibukukan ? 'emas' : '',
-        judul: st_.belumDibukukan ? st_.belumDibukukan + ' anggota belum dibukukan' : 'Potong gaji sudah dibukukan',
+        judul: st_.belumDibukukan ? st_.belumDibukukan + ' anggota belum dicatat' : 'Potong gaji sudah dicatat',
         ket: 'Potong gaji ' + st_.namaBulan + ' · ' + st_.anggotaDitagih + ' anggota ditagih', tombol: st_.belumDibukukan ? 'Buka tagihan' : 'Lihat',
         aksi: "keHal('bulanan')" }));
       const jasaSelesai = st_.jasaPosted > 0 && st_.jasaDraft === 0;
       t.push(kartuTugas({ ikon: 'coin', selesai: jasaSelesai, nada: tgl >= 25 && !jasaSelesai ? 'emas' : '',
-        judul: jasaSelesai ? 'Jasa sukarela sudah diposting' : st_.jasaDraft ? 'Jasa sukarela menunggu posting' : 'Jasa sukarela belum dihitung',
+        judul: jasaSelesai ? 'Jasa sukarela sudah dikunci' : st_.jasaDraft ? 'Jasa sukarela belum dikunci' : 'Jasa sukarela belum dihitung',
         ket: st_.namaBulan + ' · dikerjakan akhir bulan (tgl 25–31)', tombol: jasaSelesai ? '' : 'Buka',
         aksi: jasaSelesai ? '' : "keHal('bulanan',{gulir:'kartu-jasa'})" }));
       $('daftar-tugas').innerHTML = t.join('');
@@ -3434,17 +3576,17 @@ dengan file ini. Lalu deploy ulang (New version).
   function muatLangkahBulanan() {
     api('apiStatusBulanan', { tahun: $('tg-tahun').value, bulan: $('tg-bulan').value }).then(s_ => {
       const langkah = [
-        ['Tinjau tagihan', s_.anggotaDitagih + ' anggota ditagih', TAGIHAN && TAGIHAN.bulan === s_.bulan, 'kartu-tagihan'],
+        ['Periksa tagihan', s_.anggotaDitagih + ' anggota ditagih', TAGIHAN && TAGIHAN.bulan === s_.bulan, 'kartu-tagihan'],
         ['Cetak slip & daftar', (() => {
           const c = s_.cetak || {}, tgl = x => x ? new Date(x.waktu).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : '';
           return c.slip || c.daftar ? 'Slip ' + (c.slip ? '✓ ' + tgl(c.slip) : 'belum') + ' · Daftar ' + (c.daftar ? '✓ ' + tgl(c.daftar) : 'belum')
             : 'Serahkan ke bendahara gaji';
         })(), !!(s_.cetak && (s_.cetak.slip || s_.cetak.daftar)), 'kartu-tagihan'],
-        ['Bukukan potong gaji', s_.belumDibukukan ? s_.belumDibukukan + ' anggota belum' : 'Semua tercatat',
+        ['Catat potong gaji', s_.belumDibukukan ? s_.belumDibukukan + ' anggota belum' : 'Semua tercatat',
           s_.anggotaDitagih > 0 && s_.belumDibukukan === 0, 'kartu-tagihan'],
         ['Hitung jasa sukarela', s_.jasaDraft + s_.jasaPosted ? (s_.jasaDraft + s_.jasaPosted) + ' anggota' : 'Belum dihitung',
           s_.jasaDraft + s_.jasaPosted > 0, 'kartu-jasa'],
-        ['Posting & kunci', s_.jasaPosted ? 'Sudah diposting' : 'Belum', s_.jasaPosted > 0 && s_.jasaDraft === 0, 'kartu-jasa']
+        ['Simpan & kunci jasa', s_.jasaPosted ? 'Sudah dikunci' : 'Belum', s_.jasaPosted > 0 && s_.jasaDraft === 0, 'kartu-jasa']
       ];
       $('langkah-bulanan').innerHTML = langkah.map((l, i) =>
         '<li class="' + (l[2] ? 'selesai' : '') + '"><button onclick="document.getElementById(\'' + l[3] +
@@ -3486,7 +3628,7 @@ dengan file ini. Lalu deploy ulang (New version).
       rapikanStat();
       renderLangkahMig();
       const beres = m.selesai.indexOf('selesai') !== -1;
-      $('b-mig-mulai').textContent = beres ? 'Jalankan ulang dari awal' : m.selesai.length > 1 ? 'Lanjutkan migrasi' : 'Jalankan migrasi';
+      $('b-mig-mulai').textContent = beres ? 'Jalankan ulang dari awal' : m.selesai.length > 1 ? 'Lanjutkan pemindahan' : 'Mulai pindahkan';
     }).catch(() => {});
   }
   $('b-mig-muat').addEventListener('click', function() { muatMigrasi(this); });
@@ -3518,7 +3660,7 @@ dengan file ini. Lalu deploy ulang (New version).
         hasil.className = 'note awas';
         hasil.textContent = catatan.join('\n') + (catatan.length ? '\n\n' : '') + '✗ ' + labelLangkahMig(l) +
           ' gagal — tidak ada data langkah ini yang tersimpan.\n' + String(e && e.message || e || '') +
-          '\nKlik "Lanjutkan migrasi" setelah masalah diperbaiki.';
+          '\nKlik "Lanjutkan pemindahan" setelah masalah diperbaiki.';
         tombol.disabled = false;
         muatMigrasi();   // status di server bisa berubah (mis. dimundurkan untuk diulang)
         return;
@@ -3643,12 +3785,12 @@ dengan file ini. Lalu deploy ulang (New version).
       st('users', 'Anggota ditagih', t.baris.length) +
       st('coin', 'Total tagihan ' + t.namaBulan, rp(t.total.jumlah)) +
       st('trend', 'Angsuran + jasa', rp(t.total.angsuranPokok + t.total.jasa)) +
-      st('check', 'Belum dibukukan', belum, belum ? 'emas' : '');
+      st('check', 'Belum dicatat', belum, belum ? 'emas' : '');
     rapikanStat();
     const td = (v, hp) => '<td class="ka num' + (hp ? ' hp-sembunyi' : '') + '">' + (v ? rp(v) : '–') + '</td>';
     $('tabel-tagihan').innerHTML = '<table><tr><th><input type="checkbox" id="tg-semua" checked aria-label="Pilih semua"></th>' +
       '<th>Nama</th>' + ['Pokok', 'Wajib', 'Sukarela', 'Angsuran', 'Jasa'].map(h => '<th class="ka hp-sembunyi">' + h + '</th>').join('') +
-      '<th class="ka">Jumlah</th><th class="ka hp-sembunyi">Sisa Piutang</th>' +
+      '<th class="ka">Jumlah</th><th class="ka hp-sembunyi">Sisa Pinjaman</th>' +
       '<th title="Kosongkan bila angsuran pegawai ini belum bisa dipotong bulan ini">Potong angsuran</th><th>Status</th></tr>' +
       t.baris.map((b, i) => '<tr class="tg-baris' + (b.selesai ? ' selesai' : '') + '">' +
         // anggota nonaktif (biasanya sudah tidak menerima gaji) tidak ikut tercentang otomatis
@@ -3698,7 +3840,7 @@ dengan file ini. Lalu deploy ulang (New version).
     return '<div class="dok">' + kopDok(t.profil) + '<h3>DAFTAR TAGIHAN</h3>' +
       '<div class="sub">Untuk Bulan ' + esc(t.namaBulan) + ' ' + t.tahun + '</div>' +
       '<table><tr><th rowspan="2">No</th><th rowspan="2">Nama Anggota</th><th colspan="3">Simpanan</th>' +
-      '<th colspan="2">Angsuran</th><th rowspan="2">Jumlah</th><th rowspan="2">Sisa Piutang</th></tr>' +
+      '<th colspan="2">Angsuran</th><th rowspan="2">Jumlah</th><th rowspan="2">Sisa Pinjaman</th></tr>' +
       '<tr><th>Pokok</th><th>Wajib</th><th>Sukarela</th><th>Pokok</th><th>Jasa</th></tr>' +
       t.baris.map((b, i) => '<tr><td style="text-align:center">' + (i + 1) + '</td><td>' + esc(b.nama) + '</td>' +
         kol.map(k => '<td class="n">' + angka(b[k]) + '</td>').join('') + '</tr>').join('') +
@@ -3719,7 +3861,7 @@ dengan file ini. Lalu deploy ulang (New version).
        ['4', 'Angsuran Pinjaman', b.angsuranPokok], ['5', 'Jasa Pinjaman', b.jasa]]
         .map(r => '<tr><td style="width:14px">' + r[0] + '</td><td>' + r[1] + '</td><td class="n">Rp. ' + angka(r[2]) + '</td></tr>').join('') +
       '<tr class="garis"><td></td><td>Jumlah</td><td class="n">Rp. ' + angka(b.jumlah) + '</td></tr>' +
-      '<tr><td></td><td>Sisa Piutang</td><td class="n">Rp. ' + angka(b.sisaPiutang) + '</td></tr>' +
+      '<tr><td></td><td>Sisa Pinjaman</td><td class="n">Rp. ' + angka(b.sisaPiutang) + '</td></tr>' +
       '<tr><td></td><td>Saldo Sukarela</td><td class="n">Rp. ' + angka(b.saldoSukarela) + '</td></tr>' +
       (b.jasaSukarela ? '<tr><td></td><td colspan="2" style="font-size:9.5px;font-style:italic">+ jasa sukarela bulan ini Rp. ' +
         angka(b.jasaSukarela) + ' (menambah saldo)</td></tr>' : '') + '</table>' +
@@ -3758,8 +3900,8 @@ dengan file ini. Lalu deploy ulang (New version).
     if (!(await tanya('Setoran wajib, sukarela rutin, pokok (jika ada) dan angsuran dicatat (kas masuk + jurnal). ' +
       'Yang sudah tercatat dilewati.' + (tanpaAngsuran.length ? '\n\nAngsuran ' + tanpaAngsuran.length +
       ' anggota TIDAK dipotong bulan ini (hanya simpanannya); angsurannya tetap tertagih.' : ''),
-      { judul: 'Bukukan potong gaji ' + TAGIHAN.namaBulan + ' ' + TAGIHAN.tahun +
-      ' untuk ' + ids.length + ' anggota?', tombol: 'Bukukan' }))) return;
+      { judul: 'Catat potong gaji ' + TAGIHAN.namaBulan + ' ' + TAGIHAN.tahun +
+      ' untuk ' + ids.length + ' anggota?', tombol: 'Catat' }))) return;
     const tombol = this;
     tombol.disabled = true;
     const hasil = { diproses: 0, gagal: [] };
@@ -3774,7 +3916,7 @@ dengan file ini. Lalu deploy ulang (New version).
     }
     tombol.disabled = false;
     $('tg-progres').textContent = '';
-    info('Potong gaji selesai: ' + hasil.diproses + ' anggota dibukukan.' +
+    info('Potong gaji selesai: ' + hasil.diproses + ' anggota dicatat.' +
       (tanpaAngsuran.length ? '\nAngsuran belum dipotong: ' + tanpaAngsuran.length + ' anggota.' : '') +
       (hasil.gagal.length ? '\n\nGagal:\n' + hasil.gagal.join('\n') : ''), 'Potong gaji selesai');
     muatTagihan(); muatDashboard(); muatLangkahBulanan(); muatBeranda();
@@ -3786,11 +3928,11 @@ dengan file ini. Lalu deploy ulang (New version).
     const r = await api('apiPulihkanPotongGaji', { tahun: TAGIHAN.tahun, bulan: TAGIHAN.bulan }, tombol);
     if (!(await tanya(r.setoran + ' setoran & ' + r.angsuran + ' angsuran dari ' + r.anggota + ' anggota (' + rp(r.total) +
       ') yang sebelumnya dibatalkan akan dikembalikan: kas & jurnal kembali seperti semula. ' +
-      'Transaksi yang sudah dibukukan ulang tidak ikut dipulihkan (tidak dobel).' +
+      'Transaksi yang sudah dicatat ulang tidak ikut dipulihkan (tidak dobel).' +
       (r.dilewati ? '\n\n⚠️ ' + r.dilewati + ' angsuran dilewati karena pinjamannya sudah dibayar manual.' : ''),
-      { judul: 'Pulihkan pembukuan potong gaji ' + periode + '?', tombol: 'Pulihkan' }))) return;
+      { judul: 'Pulihkan catatan potong gaji ' + periode + '?', tombol: 'Pulihkan' }))) return;
     const h = await api('apiPulihkanPotongGaji', { tahun: TAGIHAN.tahun, bulan: TAGIHAN.bulan, simpan: true }, tombol);
-    info(h.pesan, 'Pembukuan dipulihkan');
+    info(h.pesan, 'Catatan dipulihkan');
     muatTagihan(); muatDashboard(); muatLangkahBulanan(); muatBeranda();
   });
 
@@ -3798,13 +3940,13 @@ dengan file ini. Lalu deploy ulang (New version).
     if (!TAGIHAN) return;
     const periode = TAGIHAN.namaBulan + ' ' + TAGIHAN.tahun;
     const alasan = await minta('Semua setoran & angsuran hasil potong gaji ' + periode + ' dibatalkan: kas & jurnal dibalik, ' +
-      'datanya tetap tercatat sebagai "Dibatalkan". Setelah itu potong gaji bulan ini bisa dibukukan ulang.',
-      { judul: 'Batalkan pembukuan potong gaji ' + periode + '?', label: 'Alasan (wajib)',
-        placeholder: 'mis. ada penarikan & pinjaman yang belum diinput', tombol: 'Batalkan pembukuan', bahaya: true });
+      'datanya tetap tercatat sebagai "Dibatalkan". Setelah itu potong gaji bulan ini bisa dicatat ulang.',
+      { judul: 'Batalkan catatan potong gaji ' + periode + '?', label: 'Alasan (wajib)',
+        placeholder: 'mis. ada penarikan & pinjaman yang belum diinput', tombol: 'Batalkan catatan', bahaya: true });
     if (alasan === null) return;
     if (!alasan.trim()) return toast('❌ Alasan wajib diisi.', false);
     const h = await api('apiBatalkanPotongGaji', { tahun: TAGIHAN.tahun, bulan: TAGIHAN.bulan, alasan: alasan.trim() }, this);
-    info(h.pesan, 'Pembukuan dibatalkan');
+    info(h.pesan, 'Catatan dibatalkan');
     muatTagihan(); muatDashboard(); muatLangkahBulanan(); muatBeranda();
   });
 
@@ -3951,6 +4093,233 @@ dengan file ini. Lalu deploy ulang (New version).
       .then(d => bukaDok(L.judul(d), L.dok(d), L.orientasi)).catch(() => {});
   });
 
+  // ================= LIHAT DATA =================
+  const gagalMuat = e => '<div class="kosong">Gagal memuat: ' + esc(e.message) + '. Buka lagi halaman ini untuk mencoba lagi.</div>';
+  const sel0 = v => v ? angka(v) : '–';
+  const tautAnggota = (id, nama) => '<a href="#buku-' + esc(id) + '" style="color:inherit"><b>' + esc(nama) + '</b></a>';
+  const chipBukanAktif = s => s && s !== 'aktif' ? ' <span class="chip ' + esc(s) + '">' + esc(s) + '</span>' : '';
+  const cocokCari = (id, b, kunci) => { const q = $(id).value.trim().toLowerCase();
+    return !q || b.nama.toLowerCase().includes(q) || String(b[kunci || 'id']).toLowerCase().includes(q); };
+  /* Nama kembar: ID ikut ditulis supaya tidak tertukar */
+  function tandaiKembar(baris) {
+    const n = Object.create(null);
+    baris.forEach(b => { const k = kunciNama(b.nama); n[k] = (n[k] || 0) + 1; });
+    baris.forEach(b => { b.nama = labelAnggota(b, n[kunciNama(b.nama)] > 1); });
+  }
+  function isiTahun(id, daftar, pilih) {
+    $(id).innerHTML = daftar.map(t => '<option value="' + t + '">Tahun ' + t + '</option>').join('');
+    $(id).value = pilih;
+  }
+  function dokDaftar(d, judul, sub, isi) {
+    return '<div class="dok">' + kopDok(d.profil) + '<h3>' + judul + '</h3><div class="sub">' + sub + '</div>' + isi +
+      ttdDok(d.profil, d.tanggal, true) + '</div>';
+  }
+
+  // ---- Per bulan & Belum bayar (satu sumber data) ----
+  let PERBULAN = null, PB_URUT = 0;
+  function muatPerBulan() {
+    const urut = ++PB_URUT, tahun = $('p-belum').classList.contains('on') ? '' : $('pb-tahun').value;
+    if (!PERBULAN) $('tabel-perbulan').innerHTML = $('tabel-belum').innerHTML = kerangka();
+    api('apiDataPerBulan', { tahun: tahun }).then(d => {
+      if (urut !== PB_URUT) return;
+      tandaiKembar(d.baris);
+      PERBULAN = d; isiTahun('pb-tahun', d.tahunAda, d.tahun);
+      renderPerBulan(); renderBelum();
+    }).catch(e => { if (urut === PB_URUT) { PERBULAN = null; $('tabel-perbulan').innerHTML = $('tabel-belum').innerHTML = gagalMuat(e); } });
+  }
+  const jumlahBagian = (o, bagian) => o ? bagian.reduce((s, k) => s + (o[k] || 0), 0) : 0;
+  function hitungPerBulan() {
+    const bagian = $('pb-jenis').value ? $('pb-jenis').value.split(',') : ['pokok', 'wajib', 'sukarela', 'angsuran', 'jasa'];
+    const baris = PERBULAN.baris.filter(b => cocokCari('pb-cari', b)).map(b => {
+      const bulan = NAMA_BULAN_ID.map((x, i) => ({ bayar: jumlahBagian(b.bayar[i + 1], bagian), belum: jumlahBagian(b.belum[i + 1], bagian) }));
+      return { id: b.id, nama: b.nama, status: b.status, bulan: bulan, jumlah: bulan.reduce((s, x) => s + x.bayar, 0) };
+    });
+    // Bulan tanpa pembayaran & tagihan sama sekali tidak ditampilkan supaya tabelnya tidak melebar
+    return { baris: baris, tampil: NAMA_BULAN_ID.map((x, i) => i).filter(i => baris.some(b => b.bulan[i].bayar || b.bulan[i].belum)),
+      total: NAMA_BULAN_ID.map((x, i) => baris.reduce((s, b) => s + b.bulan[i].bayar, 0)),
+      jumlah: baris.reduce((s, b) => s + b.jumlah, 0) };
+  }
+  function renderPerBulan() {
+    if (!PERBULAN) return;
+    const h = hitungPerBulan(), kini = PERBULAN.bulanBerjalan;
+    $('pb-ket').innerHTML = 'Uang yang dibayar tiap anggota untuk setiap bulan. ' +
+      (h.baris.some(b => b.bulan.some(x => x.belum)) ? '<span class="teks-belum">belum</span> = sudah lewat bulannya dan belum dibayar, ' +
+      '<span class="teks-belum">kurang</span> = baru dibayar sebagian, <span class="teks-nanti">belum</span> = tagihan bulan ini. ' : '') +
+      'Klik nama untuk melihat bukunya.' + (['', 'sukarela'].indexOf($('pb-jenis').value) !== -1 ? ' Penarikan sukarela tidak dikurangkan di sini.' : '');
+    if (!h.baris.length) { $('tabel-perbulan').innerHTML = '<div class="kosong">Tidak ada anggota yang cocok.</div>'; return; }
+    const sel = (x, i) => { const k = i + 1 < kini ? 'teks-belum' : 'teks-nanti';
+      return x.belum ? (x.bayar ? angka(x.bayar) + '<br><small class="' + k + '" title="kurang ' + angka(x.belum) + '">kurang</small>'
+        : '<span class="' + k + '" title="' + angka(x.belum) + '">belum</span>') : sel0(x.bayar); };
+    $('tabel-perbulan').innerHTML = '<table><tr><th>Nama</th>' + h.tampil.map(i => '<th class="ka">' + NAMA_BULAN_ID[i].slice(0, 3) + '</th>').join('') +
+      '<th class="ka">Jumlah</th></tr>' +
+      h.baris.map(b => '<tr><td>' + tautAnggota(b.id, b.nama) + chipBukanAktif(b.status) + '</td>' +
+        h.tampil.map(i => '<td class="ka num">' + sel(b.bulan[i], i) + '</td>').join('') + '<td class="ka num"><b>' + sel0(b.jumlah) + '</b></td></tr>').join('') +
+      '<tr class="baris-jumlah"><td>JUMLAH</td>' + h.tampil.map(i => '<td class="ka num">' + sel0(h.total[i]) + '</td>').join('') +
+      '<td class="ka num">' + sel0(h.jumlah) + '</td></tr></table>';
+  }
+  $('pb-cari').addEventListener('input', renderPerBulan);
+  $('pb-jenis').addEventListener('change', renderPerBulan);
+  $('pb-tahun').addEventListener('change', muatPerBulan);
+  $('b-pb-cetak').addEventListener('click', () => {
+    if (!PERBULAN) return;
+    const h = hitungPerBulan(), jenis = $('pb-jenis').selectedOptions[0].textContent;
+    if (!h.baris.length) return toast('❌ Tidak ada data untuk dicetak.', false);
+    bukaDok('Pembayaran per bulan ' + PERBULAN.tahun, dokDaftar(PERBULAN, 'PEMBAYARAN ANGGOTA PER BULAN TAHUN ' + PERBULAN.tahun, jenis,
+      '<table><tr><th>No</th><th>Nama</th>' + NAMA_BULAN_ID.map(n => '<th>' + n.slice(0, 3) + '</th>').join('') + '<th>Jumlah</th></tr>' +
+      h.baris.map((b, i) => '<tr><td style="text-align:center">' + (i + 1) + '</td><td>' + esc(b.nama) + '</td>' + b.bulan.map(x => '<td class="n">' +
+        (x.bayar ? angka(x.bayar) : x.belum ? 'belum' : '–') + '</td>').join('') + '<td class="n">' + angka(b.jumlah) + '</td></tr>').join('') +
+      '<tr class="tebal"><td></td><td>JUMLAH</td>' + h.total.map(t => '<td class="n">' + angka(t) + '</td>').join('') +
+      '<td class="n">' + angka(h.jumlah) + '</td></tr></table>'), 'landscape');
+  });
+  function barisBelum() {
+    const batas = $('bl-tampil').value ? PERBULAN.bulanBerjalan : 13;
+    return PERBULAN.baris.filter(b => cocokCari('bl-cari', b)).map(b => {
+      const bulan = Object.keys(b.belum).map(Number).filter(x => x < batas).sort((x, y) => x - y);
+      const jml = k => bulan.reduce((s, x) => s + jumlahBagian(b.belum[x], k), 0);
+      return { id: b.id, nama: b.nama, status: b.status, bulan: bulan, simpanan: jml(['pokok', 'wajib', 'sukarela']),
+        angsuran: jml(['angsuran', 'jasa']), jumlah: jml(['jumlah']) };
+    }).filter(b => b.bulan.length);
+  }
+  const KOL_BELUM = [['simpanan', 'Simpanan'], ['angsuran', 'Angsuran + jasa'], ['jumlah', 'Jumlah']];
+  function renderBelum() {
+    if (!PERBULAN) return;
+    const baris = barisBelum(), kini = PERBULAN.bulanBerjalan;
+    if (!baris.length) { $('tabel-belum').innerHTML = '<div class="kosong">✅ Tidak ada tagihan yang belum dibayar.</div>'; return; }
+    const kls = (k, i) => 'ka' + (i < 2 ? ' hp-sembunyi' : '');
+    $('tabel-belum').innerHTML = '<table><tr><th>Nama</th><th>Bulan</th>' + KOL_BELUM.map((k, i) => '<th class="' + kls(k, i) + '">' + k[1] + '</th>').join('') + '<th></th></tr>' +
+      baris.map(b => '<tr><td>' + tautAnggota(b.id, b.nama) + chipBukanAktif(b.status) + '</td><td>' +
+        b.bulan.map(x => '<span class="' + (x < kini ? 'teks-belum' : 'teks-nanti') + '">' + NAMA_BULAN_ID[x - 1] + '</span>').join(', ') + '</td>' +
+        KOL_BELUM.map((k, i) => '<td class="num ' + kls(k, i) + '">' + sel0(b[k[0]]) + '</td>').join('') + '<td style="text-align:right">' +
+        (b.status === 'aktif' ? '<button class="btn garis kecil" data-bayar="' + esc(b.id) + '">Bayar</button>' : '') + '</td></tr>').join('') +
+      '<tr class="baris-jumlah"><td>JUMLAH (' + baris.length + ' anggota)</td><td></td>' +
+      KOL_BELUM.map((k, i) => '<td class="num ' + kls(k, i) + '">' + angka(totalRekap(baris, k[0])) + '</td>').join('') + '<td></td></tr></table>';
+  }
+  $('bl-cari').addEventListener('input', renderBelum);
+  $('bl-tampil').addEventListener('change', renderBelum);
+  $('tabel-belum').addEventListener('click', e => {
+    const b = e.target.closest('[data-bayar]'); if (!b) return;
+    const a = ANGGOTA.find(x => x.id === b.dataset.bayar);
+    if (a) aksiCepat('tagihan', PETA_AGT[kunciNama(a.nama)] === a.id ? a.nama : labelAnggota(a, true));
+  });
+  $('b-bl-cetak').addEventListener('click', () => {
+    if (!PERBULAN) return;
+    const baris = barisBelum();
+    if (!baris.length) return toast('❌ Tidak ada data untuk dicetak.', false);
+    bukaDok('Belum bayar', dokDaftar(PERBULAN, 'DAFTAR TAGIHAN YANG BELUM DIBAYAR', 'Per ' + esc(PERBULAN.tanggal),
+      '<table><tr><th>No</th><th>Nama</th><th>Bulan</th>' + KOL_BELUM.map(k => '<th>' + k[1] + '</th>').join('') + '</tr>' +
+      baris.map((b, i) => '<tr><td style="text-align:center">' + (i + 1) + '</td><td>' + esc(b.nama) + '</td><td>' + b.bulan.map(x => NAMA_BULAN_ID[x - 1]).join(', ') +
+        '</td>' + KOL_BELUM.map(k => '<td class="n">' + angka(b[k[0]]) + '</td>').join('') + '</tr>').join('') +
+      '<tr class="tebal"><td></td><td>JUMLAH</td><td></td>' + KOL_BELUM.map(k => '<td class="n">' + angka(totalRekap(baris, k[0])) + '</td>').join('') + '</tr></table>'));
+  });
+
+  // ---- Buku anggota ----
+  let BUKU = null, BUKU_ID = '';
+  function isiPilihanBuku() {
+    const list = ANGGOTA.map(a => ({ id: a.id, nama: a.nama, status: a.status }));
+    tandaiKembar(list);
+    list.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+    $('bk-agt').innerHTML = '<option value="">— pilih anggota —</option>' + list.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nama) +
+      (a.status !== 'aktif' ? ' (' + esc(a.status) + ')' : '') + '</option>').join('');
+    $('bk-agt').value = BUKU_ID;
+  }
+  function bukaBuku(id, dariHash) {
+    BUKU_ID = id; $('bk-agt').value = id;
+    keHal('buku', { tanpaHash: true });
+    if (!dariHash) history.pushState(null, '', '#buku-' + id);
+  }
+  function muatBuku() {
+    const id = BUKU_ID;
+    $('bk-ringkas').style.display = 'none';
+    if (!id) { BUKU = null; $('tabel-buku').innerHTML = '<div class="kosong">Pilih nama anggota di atas.</div>'; return; }
+    $('tabel-buku').innerHTML = kerangka();
+    BUKU = null;
+    api('apiBukuAnggota', id).then(d => {
+      if (id !== BUKU_ID) return;
+      BUKU = d;
+      const lama = $('bk-tahun').value, th = [...new Set(d.baris.map(b => b.tahun).filter(t => t))].sort((a, b) => b - a);
+      $('bk-tahun').innerHTML = '<option value="">Semua tahun</option>' + th.map(t => '<option value="' + t + '">Tahun ' + t + '</option>').join('');
+      $('bk-tahun').value = th.indexOf(Number(lama)) !== -1 ? lama : '';
+      renderBuku();
+    }).catch(e => { if (id === BUKU_ID) $('tabel-buku').innerHTML = gagalMuat(e); });
+  }
+  /* Baris tahun terpilih, didahului saldo tahun-tahun sebelumnya */
+  function barisBuku() {
+    const t = Number($('bk-tahun').value);
+    if (!t) return BUKU.baris;
+    const lalu = BUKU.baris.filter(b => b.tahun < t), akhir = lalu[lalu.length - 1];
+    return (akhir ? [{ tgl: '', uraian: 'Saldo sebelum ' + t, masuk: 0, keluar: 0, saldo: akhir.saldo, utang: akhir.utang }] : [])
+      .concat(BUKU.baris.filter(b => b.tahun === t));
+  }
+  function renderBuku() {
+    if (!BUKU) return;
+    const baris = barisBuku();
+    $('bk-ringkas').style.display = '';
+    $('bk-ringkas').innerHTML = st('coin', 'Jumlah simpanan sekarang', rp(BUKU.saldo)) +
+      st('trend', 'Sisa pinjaman sekarang', rp(BUKU.utang), BUKU.utang ? 'emas' : '');
+    rapikanStat();
+    if (!baris.length) { $('tabel-buku').innerHTML = '<div class="kosong">Belum ada transaksi.</div>'; return; }
+    $('tabel-buku').innerHTML = '<table><tr><th>Tanggal</th><th>Uraian</th><th class="ka">Dibayar</th><th class="ka">Diterima</th>' +
+      '<th class="ka">Simpanan</th><th class="ka">Sisa pinjaman</th></tr>' +
+      baris.map(b => '<tr><td class="num">' + (esc(b.tgl) || '–') + '</td><td>' + esc(b.uraian) + '</td>' +
+        '<td class="ka num num-masuk">' + (b.masuk ? angka(b.masuk) : '') + '</td><td class="ka num num-keluar">' + (b.keluar ? angka(b.keluar) : '') + '</td>' +
+        '<td class="ka num">' + angka(b.saldo) + '</td><td class="ka num">' + sel0(b.utang) + '</td></tr>').join('') +
+      '<tr class="baris-jumlah"><td></td><td>JUMLAH</td><td class="ka num">' + angka(totalRekap(baris, 'masuk')) + '</td><td class="ka num">' +
+      angka(totalRekap(baris, 'keluar')) + '</td><td class="ka num">' + angka(baris[baris.length - 1].saldo) + '</td><td class="ka num">' +
+      sel0(baris[baris.length - 1].utang) + '</td></tr></table>';
+  }
+  $('bk-agt').addEventListener('change', function() { this.value ? bukaBuku(this.value) : (BUKU_ID = '', keHal('buku')); });
+  $('bk-tahun').addEventListener('change', renderBuku);
+  $('b-bk-profil').addEventListener('click', () => BUKU_ID ? bukaDetail(BUKU_ID) : toast('❌ Pilih anggota dulu.', false));
+  $('b-bk-cetak').addEventListener('click', () => {
+    if (!BUKU) return toast('❌ Pilih anggota dulu.', false);
+    const baris = barisBuku(), t = $('bk-tahun').value;
+    if (!baris.length) return toast('❌ Tidak ada data untuk dicetak.', false);
+    bukaDok('Buku ' + BUKU.nama, dokDaftar(BUKU, 'BUKU SIMPANAN DAN PINJAMAN ANGGOTA', esc(BUKU.nama) + ' (' + esc(BUKU.id) + ')' + (t ? ' — tahun ' + t : ''),
+      '<table><tr><th>Tanggal</th><th>Uraian</th><th>Dibayar</th><th>Diterima</th><th>Simpanan</th><th>Sisa Pinjaman</th></tr>' +
+      baris.map(b => '<tr><td>' + esc(b.tgl) + '</td><td>' + esc(b.uraian) + '</td>' + ['masuk', 'keluar', 'saldo', 'utang'].map(k =>
+        '<td class="n">' + sel0(b[k]) + '</td>').join('') + '</tr>').join('') +
+      '<tr class="tebal"><td></td><td>JUMLAH</td><td class="n">' + angka(totalRekap(baris, 'masuk')) + '</td><td class="n">' + angka(totalRekap(baris, 'keluar')) +
+      '</td><td class="n">' + angka(baris[baris.length - 1].saldo) + '</td><td class="n">' + angka(baris[baris.length - 1].utang) + '</td></tr></table>'));
+  });
+
+  // ---- Daftar pinjaman ----
+  let PINJAMAN = null;
+  const KOL_PINJAMAN = [['total', 'Pinjaman'], ['dibayar', 'Sudah dibayar'], ['sisa', 'Sisa'], ['angsuran', 'Angsuran / bulan']];
+  function muatPinjaman() {
+    if (!PINJAMAN) $('tabel-pinjaman').innerHTML = kerangka();
+    api('apiDaftarPinjaman').then(d => { PINJAMAN = d; renderPinjaman(); })
+      .catch(e => { PINJAMAN = null; $('tabel-pinjaman').innerHTML = gagalMuat(e); });
+  }
+  const barisPinjaman = () => PINJAMAN.baris.filter(b => (!$('pj-status').value || b.status === $('pj-status').value) &&
+    (cocokCari('pj-cari', b) || cocokCari('pj-cari', b, 'id_anggota')));
+  function renderPinjaman() {
+    if (!PINJAMAN) return;
+    const baris = barisPinjaman();
+    if (!baris.length) { $('tabel-pinjaman').innerHTML = '<div class="kosong">Tidak ada pinjaman pada pilihan ini.</div>'; return; }
+    const kls = i => 'ka' + (i === 2 ? '' : ' hp-sembunyi');
+    $('tabel-pinjaman').innerHTML = '<table><tr><th>Nama</th><th class="hp-sembunyi">Tanggal</th>' + KOL_PINJAMAN.map((k, i) => '<th class="' + kls(i) + '">' + k[1] + '</th>').join('') +
+      '<th>Perkiraan lunas</th></tr>' +
+      baris.map(b => '<tr><td>' + tautAnggota(b.id_anggota, b.nama) + '<br><small style="color:var(--muted)">' + esc(b.id) + '</small></td><td class="num hp-sembunyi">' + esc(b.tgl) + '</td>' +
+        KOL_PINJAMAN.map((k, i) => '<td class="num ' + kls(i) + '">' + sel0(b[k[0]]) + '</td>').join('') +
+        '<td>' + (b.status === 'lunas' ? '<span class="chip aktif">lunas</span>' : esc(b.lunas) || '–') + '</td></tr>').join('') +
+      '<tr class="baris-jumlah"><td>JUMLAH (' + baris.length + ' pinjaman)</td><td class="hp-sembunyi"></td>' +
+      KOL_PINJAMAN.map((k, i) => '<td class="num ' + kls(i) + '">' + angka(totalRekap(baris, k[0])) + '</td>').join('') + '<td></td></tr></table>' +
+      '<div class="note info" style="margin-top:12px">Angsuran belum termasuk jasa. Perkiraan lunas dihitung bila angsuran dibayar rutin tiap bulan.</div>';
+  }
+  $('pj-cari').addEventListener('input', renderPinjaman);
+  $('pj-status').addEventListener('change', renderPinjaman);
+  $('b-pj-cetak').addEventListener('click', () => {
+    if (!PINJAMAN) return;
+    const baris = barisPinjaman();
+    if (!baris.length) return toast('❌ Tidak ada data untuk dicetak.', false);
+    bukaDok('Daftar pinjaman', dokDaftar(PINJAMAN, 'DAFTAR PINJAMAN ANGGOTA', $('pj-status').selectedOptions[0].textContent + ' — per ' + esc(PINJAMAN.tanggal),
+      '<table><tr><th>No</th><th>Nama</th><th>Tanggal</th>' + KOL_PINJAMAN.map(k => '<th>' + k[1] + '</th>').join('') + '<th>Perkiraan Lunas</th></tr>' +
+      baris.map((b, i) => '<tr><td style="text-align:center">' + (i + 1) + '</td><td>' + esc(b.nama) + '</td><td>' + esc(b.tgl) + '</td>' +
+        KOL_PINJAMAN.map(k => '<td class="n">' + sel0(b[k[0]]) + '</td>').join('') + '<td>' + (b.status === 'lunas' ? 'Lunas' : esc(b.lunas) || '–') + '</td></tr>').join('') +
+      '<tr class="tebal"><td></td><td>JUMLAH</td><td></td>' + KOL_PINJAMAN.map(k => '<td class="n">' + angka(totalRekap(baris, k[0])) + '</td>').join('') +
+      '<td></td></tr></table>'), 'landscape');
+  });
+
   // ================= REKAP PER ANGGOTA =================
   let REKAP = null;
   const KOL_REKAP = [['pokok', 'Pokok'], ['wajib', 'Wajib'], ['sukarela', 'Sukarela'],
@@ -3959,9 +4328,7 @@ dengan file ini. Lalu deploy ulang (New version).
   function muatRekap(tombol) {
     if (!REKAP) $('tabel-rekap').innerHTML = kerangka();
     api('apiRekapAnggota', undefined, tombol).then(h => {
-      const n = Object.create(null);
-      h.baris.forEach(b => { const k = kunciNama(b.nama); n[k] = (n[k] || 0) + 1; });
-      h.baris.forEach(b => { b.nama = labelAnggota(b, n[kunciNama(b.nama)] > 1); });
+      tandaiKembar(h.baris);
       REKAP = h; renderRekap(); })
       .catch(e => { if (!REKAP) $('tabel-rekap').innerHTML = '<div class="kosong">Gagal memuat: ' +
         esc(e.message) + '. Klik Segarkan untuk mencoba lagi.</div>'; });
@@ -3984,7 +4351,7 @@ dengan file ini. Lalu deploy ulang (New version).
     const jumlah = {}; KOL_REKAP.forEach(k => jumlah[k[0]] = totalRekap(baris, k[0]));
     $('tabel-rekap').innerHTML = '<table><tr><th class="hp-sembunyi">No</th><th>Nama</th>' +
       KOL_REKAP.map(k => '<th class="' + kls(k) + '">' + k[1] + '</th>').join('') + '</tr>' +
-      baris.map((b, i) => '<tr><td class="num hp-sembunyi">' + (i + 1) + '</td><td><a href="#profil-' + esc(b.id) + '" style="color:inherit"><b>' +
+      baris.map((b, i) => '<tr><td class="num hp-sembunyi">' + (i + 1) + '</td><td><a href="#buku-' + esc(b.id) + '" style="color:inherit"><b>' +
         esc(b.nama) + '</b></a>' + (b.status !== 'aktif' ? ' <span class="chip ' + esc(b.status) + '">' + esc(b.status) + '</span>' : '') +
         '</td>' + sel(b) + '</tr>').join('') +
       '<tr style="font-weight:700"><td class="hp-sembunyi"></td><td>JUMLAH (' + baris.length + ' anggota)</td>' + sel(jumlah) + '</tr></table>';

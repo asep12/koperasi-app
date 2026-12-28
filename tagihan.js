@@ -65,9 +65,10 @@ function rincianAngsuranBulan(p, tahun, bulan) {
 /**
  * Tagihan semua anggota aktif (+ anggota nonaktif yang masih punya pinjaman).
  * @param {string} [hanyaId]  hanya satu anggota
+ * @param {boolean} [tanpaSaldo]  lewati saldo & jasa sukarela (lebih cepat, untuk daftar tunggakan)
  * @return {Object} { tahun, bulan, namaBulan, baris: [...], total: {...} }
  */
-function hitungTagihanBulanan(tahun, bulan, hanyaId) {
+function hitungTagihanBulanan(tahun, bulan, hanyaId, tanpaSaldo) {
   tahun = Number(tahun); bulan = Number(bulan);
   if (!(bulan >= 1 && bulan <= 12)) throw new Error('Bulan tidak valid.');
   const setting = getSettingRAT(tahun);
@@ -157,8 +158,8 @@ function hitungTagihanBulanan(tahun, bulan, hanyaId) {
       sisaPiutang: sisa,
       // saldo SETELAH potongan bulan ini (seperti slip Excel): s.d. akhir bulan tagihan,
       // ditambah sukarela bulan ini bila belum dibukukan — sama sebelum & sesudah diproses
-      saldoSukarela: getSaldoSukarelaAkhirBulan(id, tahun, bulan + 1) + (sukarelaSudah ? 0 : sukarela),
-      jasaSukarela: aktif ? hitungJasaSukarelaAnggota(id, tahun, bulan, setting).nominal : 0,
+      saldoSukarela: tanpaSaldo ? 0 : getSaldoSukarelaAkhirBulan(id, tahun, bulan + 1) + (sukarelaSudah ? 0 : sukarela),
+      jasaSukarela: aktif && !tanpaSaldo ? hitungJasaSukarelaAnggota(id, tahun, bulan, setting).nominal : 0,
       pinjamanBaru: angs.some(function(x) { return x.baru; }),
       status_proses: {
         pokok: pokok === 0 || pokokSudahIni,
@@ -348,7 +349,7 @@ function apiPulihkanPotongGaji(d) {
   const hasil = { dilewati: c.dilewati, setoran: c.setoran.length, angsuran: c.angsuran.length, total: c.total,
     anggota: Object.keys(anggota).length, disimpan: !!(d && d.simpan) };
   if (!hasil.setoran && !hasil.angsuran) {
-    throw new Error('Tidak ada pembukuan potong gaji ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' yang bisa dipulihkan.');
+    throw new Error('Tidak ada catatan potong gaji ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' yang bisa dipulihkan.');
   }
   if (!hasil.disimpan) return hasil;
   const pinjaman = {};
@@ -364,7 +365,7 @@ function apiPulihkanPotongGaji(d) {
   });
   logAktivitas('EDIT', SHEET.SIMPANAN, 'PULIH-POTONG-GAJI-' + tahun + '-' + bulan, null,
     { setoran: hasil.setoran, angsuran: hasil.angsuran, total: hasil.total, oleh: profil.email });
-  hasil.pesan = 'Pembukuan potong gaji ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' dipulihkan: ' +
+  hasil.pesan = 'Catatan potong gaji ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' dipulihkan: ' +
     hasil.setoran + ' setoran & ' + hasil.angsuran + ' angsuran dari ' + hasil.anggota + ' anggota (' +
     formatRupiah(hasil.total) + '). Kas & jurnal kembali seperti sebelum dibatalkan.' +
     (hasil.dilewati ? '\n' + hasil.dilewati + ' angsuran tidak dipulihkan karena pinjamannya sudah dibayar manual. ' +
@@ -398,10 +399,10 @@ function apiBatalkanPotongGaji(d) {
       return r.status_lock === STATUS_LOCK.OPEN && Number(r.tahun) === tahun && Number(r.bulan) === bulan && !bukanMigrasi(r);
     }).length;
     if (adaMigrasi) {
-      throw new Error('Pembukuan ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' berasal dari migrasi Excel dan tidak ' +
-        'bisa dibatalkan dari sini. Koreksi transaksi tertentu lewat Riwayat → Void.');
+      throw new Error('Catatan ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' berasal dari migrasi Excel dan tidak ' +
+        'bisa dibatalkan dari sini. Koreksi transaksi tertentu lewat Lihat Data → Semua Transaksi → Batalkan.');
     }
-    throw new Error('Tidak ada pembukuan potong gaji ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' yang bisa dibatalkan.');
+    throw new Error('Tidak ada catatan potong gaji ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' yang bisa dibatalkan.');
   }
   const total = setoran.reduce(function(s, r) { return s + (Number(r.jumlah_setoran) || 0); }, 0) +
     angsuran.reduce(function(s, r) { return s + (Number(r.total_bayar) || 0); }, 0);
@@ -421,7 +422,7 @@ function apiBatalkanPotongGaji(d) {
     { setoran: setoran.length, angsuran: angsuran.length, total: total, alasan: alasan, oleh: profil.email });
   return {
     anggota: Object.keys(anggota).length, setoran: setoran.length, angsuran: angsuran.length, total: total,
-    pesan: 'Pembukuan potong gaji ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' dibatalkan: ' +
+    pesan: 'Catatan potong gaji ' + NAMA_BULAN_PANJANG[bulan - 1] + ' ' + tahun + ' dibatalkan: ' +
       setoran.length + ' setoran & ' + angsuran.length + ' angsuran dari ' + Object.keys(anggota).length +
       ' anggota (' + formatRupiah(total) + '). Kas & jurnal sudah dibalik; data tetap tercatat sebagai "Dibatalkan".'
   };

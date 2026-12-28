@@ -6,9 +6,10 @@ Google Apps Script dengan Google Sheets sebagai basis data.
 ## Fitur
 
 - **Anggota**: profil, saldo simpanan (pokok, wajib, sukarela), riwayat, anggota keluar.
-- **Transaksi**: setoran, penarikan dengan persetujuan admin, pinjaman (jasa 1,5%/bulan menurun, pinjaman tambahan digabung), angsuran, pembatalan dengan jejak.
-- **Bulanan**: tagihan & potong gaji (slip 6 per lembar), jasa simpanan sukarela (rumus diatur per tahun buku).
-- **Keuangan**: kas & pengeluaran, Buku Kas, Rugi Laba, Neraca Komparatif, Penjelasan Neraca, SHU per anggota (7 pos alokasi + pajak).
+- **Catat Transaksi**: uang masuk & uang keluar dalam satu halaman: setoran, bayar tagihan tunai, penarikan dengan persetujuan admin, pinjaman (jasa 1,5%/bulan menurun, pinjaman tambahan digabung), angsuran, belanja, pembatalan dengan jejak.
+- **Tagihan Bulanan**: tagihan & potong gaji (slip 6 per lembar), jasa simpanan sukarela (rumus diatur per tahun buku).
+- **Lihat Data**: pembayaran per bulan, buku per anggota, simpanan, pinjaman, yang belum bayar, kas per bulan, semua transaksi.
+- **Laporan**: Buku Kas, Rugi Laba, Neraca Komparatif, Penjelasan Neraca, SHU per anggota (7 pos alokasi + pajak).
 - **Laporan RAT**: file Word (kertas F4) berisi undangan, tata tertib, laporan pengurus & pengawas beserta rasio keuangan, rencana kerja.
 - **Tahun buku**: tutup buku dengan jurnal penutup, saldo awal, migrasi dari Excel.
 - **Keamanan**: login aplikasi sendiri (sandi di-hash + garam), peran admin/petugas, batas percobaan login, semua perubahan tercatat di log.
@@ -22,6 +23,7 @@ Google Apps Script dengan Google Sheets sebagai basis data.
 | `database.js`, `config.js`, `setup.js` | Akses sheet, konstanta, pembuatan sheet |
 | `simpanan.js`, `pinjaman.js`, `angsuran.js`, `bayar_angsuran.js`, `approval.js` | Transaksi |
 | `tagihan.js`, `jasa.js` | Potong gaji & jasa sukarela |
+| `lihat_data.js` | Data untuk menu Lihat Data |
 | `akuntansi.js`, `laporan*.js`, `tutup_buku.js`, `rat.js` | Jurnal, laporan, tutup buku, laporan RAT |
 | `migrasi.js` | Pemindahan data dari Excel pembukuan |
 | `identitas_lokal.contoh.js` | Contoh nama pengurus (salin menjadi `identitas_lokal.js`) |

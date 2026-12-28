@@ -15,9 +15,9 @@ lewat aplikasi di browser (laptop atau HP).
 2. [Masuk, keluar, dan ganti kata sandi](#2-masuk-keluar-dan-ganti-kata-sandi)
 3. [Mengenal tampilan aplikasi](#3-mengenal-tampilan-aplikasi)
 4. [Mengelola anggota](#4-mengelola-anggota)
-5. [Transaksi harian](#5-transaksi-harian)
+5. [Mencatat transaksi](#5-mencatat-transaksi)
 6. [Proses bulanan (paling penting)](#6-proses-bulanan-paling-penting)
-7. [Kas dan pengeluaran](#7-kas-dan-pengeluaran)
+7. [Melihat data](#7-melihat-data)
 8. [Laporan keuangan](#8-laporan-keuangan)
 9. [Membatalkan transaksi yang salah](#9-membatalkan-transaksi-yang-salah)
 10. [Akhir tahun: RAT dan tutup buku](#10-akhir-tahun-rat-dan-tutup-buku)
@@ -42,8 +42,8 @@ lewat aplikasi di browser (laptop atau HP).
 
 | Peran | Biasanya dipegang | Boleh melakukan |
 |---|---|---|
-| **Admin** | Bendahara / ketua | Semua fitur, termasuk menyetujui penarikan, membukukan potong gaji, posting jasa, membatalkan transaksi, laporan RAT, tutup buku, pengaturan, dan pengguna. |
-| **Operator** | Petugas | Input anggota & transaksi harian, melihat tagihan & mencetak slip, menghitung jasa (DRAFT), melihat laporan. **Tidak bisa** menyetujui, membukukan potong gaji, memposting jasa, atau membatalkan transaksi. |
+| **Admin** | Bendahara / ketua | Semua fitur, termasuk menyetujui penarikan, mencatat potong gaji, mengunci jasa, membatalkan transaksi, laporan RAT, tutup buku, pengaturan, dan pengguna. |
+| **Operator** | Petugas | Mencatat anggota & transaksi harian, melihat semua data, mencetak tagihan & slip, menghitung jasa, melihat laporan. **Tidak bisa** menyetujui, mencatat potong gaji, mengunci jasa, atau membatalkan transaksi. |
 
 Tombol yang khusus admin tidak terlihat oleh operator.
 
@@ -51,7 +51,7 @@ Tombol yang khusus admin tidak terlihat oleh operator.
 
 - **Semua angka dihitung otomatis.** Setiap setoran, angsuran, dan pengeluaran langsung membuat catatan kas
   dan jurnal. Anda tidak perlu menghitung saldo sendiri.
-- **Transaksi tidak pernah dihapus.** Bila salah, transaksi **dibatalkan** (VOID): jejaknya tetap ada, kas dan
+- **Transaksi tidak pernah dihapus.** Bila salah, transaksi **dibatalkan**: jejaknya tetap ada, kas dan
   jurnalnya dibalik otomatis (lihat [bagian 9](#9-membatalkan-transaksi-yang-salah)).
 - **Jangan mengubah isi spreadsheet secara langsung.** Semua pekerjaan lewat aplikasi, supaya kas, jurnal,
   dan log tetap cocok.
@@ -95,13 +95,23 @@ Klik **Keluar** di kiri bawah. Selalu keluar bila memakai komputer bersama.
 
 | Bagian | Fungsi |
 |---|---|
-| **Menu kiri** | Beranda, Anggota, Transaksi, Bulanan, Keuangan, dan (admin) Pengaturan. Angka kuning = ada yang perlu dikerjakan. |
+| **Menu kiri** | Tiga kelompok: **Mengerjakan** (Beranda, Catat Transaksi, Tagihan Bulanan), **Melihat** (Lihat Data, Laporan), **Mengatur** (Anggota, Pengaturan khusus admin). Angka kuning = ada yang perlu dikerjakan. |
 | **Kotak "Kas"** (kanan atas) | Saldo kas koperasi saat ini. |
 | **Cari anggota** (atas) | Ketik nama anggota lalu pilih, untuk langsung membuka profilnya. |
 | **Perlu dikerjakan** | Pengingat pekerjaan: pengajuan penarikan yang menunggu, potong gaji bulan ini, dan jasa sukarela. Klik tombol di kartunya untuk langsung ke halaman yang tepat. |
 | **Pengajuan menunggu persetujuan** | Muncul bila ada penarikan sukarela yang belum disetujui. |
-| **Ringkasan** | Saldo kas, jumlah anggota aktif, total simpanan, piutang, tahun buku. |
+| **Ringkasan** | Saldo kas, jumlah anggota aktif, total simpanan, sisa pinjaman anggota, tahun buku. |
 | **Arus Kas per Periode** | Kas masuk/keluar dan grafik untuk rentang tanggal yang dipilih. |
+
+### Mau apa, buka menu mana?
+
+| Keperluan | Menu |
+|---|---|
+| Ada uang masuk atau keluar | **Catat Transaksi** |
+| Tagihan dan potong gaji tiap bulan | **Tagihan Bulanan** |
+| Melihat siapa sudah/belum bayar, simpanan, pinjaman, kas | **Lihat Data** |
+| Mencetak laporan, SHU, dan RAT | **Laporan** |
+| Menambah atau mengubah data anggota | **Anggota** |
 
 ### Di HP
 
@@ -121,16 +131,7 @@ Buka menu **Anggota**.
 - Pilih **status** (aktif/nonaktif/keluar) untuk menyaring.
 - Klik **Detail** untuk membuka profil anggota.
 
-### Rekap simpanan, sukarela, dan pinjaman semua anggota
-
-Menu **Anggota** → tab **Rekap Simpanan & Pinjaman**. Satu daftar berisi saldo **pokok, wajib, sukarela,
-jumlah simpanan**, dan **sisa pinjaman** tiap anggota, dengan jumlah di baris paling bawah.
-
-- Saring: semua anggota, yang punya sukarela, atau yang punya pinjaman. Bisa juga dicari dan diurutkan.
-- Klik nama anggota untuk membuka profil dan riwayatnya.
-- Klik **Cetak** untuk mencetak atau menyimpan PDF sesuai saringan yang tampil.
-
-Angkanya adalah posisi **saat ini**. Di HP, kolom pokok dan wajib disembunyikan (sudah termasuk di jumlah simpanan).
+Untuk melihat simpanan dan pinjaman semua anggota sekaligus, buka [Lihat Data](#7-melihat-data).
 
 ### Menambah anggota baru
 
@@ -154,6 +155,7 @@ Di profil terlihat saldo simpanan pokok, wajib, sukarela, sisa pinjaman, data di
 angsuran, pinjaman, serta pengambilan. Tombol di kanan atas:
 
 - **Setor / Tarik / Pinjam / Bayar angsuran**: membuka formulir transaksi dengan nama anggota sudah terisi.
+- **Lihat buku**: catatan simpanan dan pinjaman anggota dari awal, seperti buku tabungan.
 - **Edit data**: mengubah data diri dan sukarela rutin.
 - **Nonaktifkan / Aktifkan**: anggota nonaktif tidak ditagih simpanan (misalnya cuti di luar tanggungan).
 - **Keluar** (admin): proses anggota berhenti — lihat di bawah.
@@ -168,15 +170,24 @@ status menjadi **keluar**.
 2. Periksa rincian: simpanan, sisa pinjaman, dan **uang bersih yang diserahkan** (atau kekurangan yang harus
    disetor anggota).
 3. Bila ada peringatan "Belum bisa diproses", selesaikan dulu (misalnya pengajuan penarikan yang masih
-   menunggu, atau jasa sukarela yang masih DRAFT).
+   menunggu, atau jasa sukarela yang belum dikunci).
 4. Isi **Alasan keluar**, klik **Proses Keluar**, lalu konfirmasi.
 5. Serahkan uang bersih kepada anggota sesuai angka yang tampil.
 
 ---
 
-## 5. Transaksi harian
+## 5. Mencatat transaksi
 
-Buka menu **Transaksi** → tab **Input**. Ada lima tab: Setoran, Pengambilan, Pinjaman, Bayar Angsuran, Migrasi.
+Buka menu **Catat Transaksi**, lalu pilih kejadiannya:
+
+![Catat Transaksi](gambar/35-catat-transaksi.png)
+
+| Uang masuk | Uang keluar |
+|---|---|
+| Bayar tagihan bulanan ([5.8](#58-bayar-tagihan-bulanan-tanpa-potong-gaji)) | Pinjaman baru ([5.3](#53-pinjaman-baru)) |
+| Simpanan / tabungan ([5.1](#51-setoran-simpanan-di-luar-potong-gaji)) | Penarikan sukarela ([5.2](#52-pengambilan-penarikan-simpanan-sukarela)) |
+| Cicilan tambahan / pelunasan ([5.5](#55-bayar-angsuran-di-luar-potong-gaji)) | Belanja / biaya koperasi ([5.6](#56-belanja-pemasukan-lain-dan-penyusutan)) |
+| Pemasukan lain ([5.6](#56-belanja-pemasukan-lain-dan-penyusutan)) | |
 
 Di setiap formulir, **ketik nama anggota lalu pilih dari daftar** yang muncul. Bila nama tidak dipilih dari
 daftar, aplikasi menolak menyimpan.
@@ -185,7 +196,7 @@ daftar, aplikasi menolak menyimpan.
 
 Dipakai untuk setoran tunai langsung ke bendahara.
 
-1. Tab **Setoran** → pilih anggota. Saldo pokok, wajib, dan sukarela anggota tampil.
+1. Pilih **Simpanan / tabungan** → pilih anggota. Saldo pokok, wajib, dan sukarela anggota tampil.
 2. Pilih **Jenis**:
    - **Wajib** — nominal otomatis sesuai Pengaturan, hanya sekali per bulan.
    - **Sukarela** — isi nominal (minimal sesuai Pengaturan).
@@ -201,14 +212,14 @@ Setelah tersimpan, **bukti transaksi** muncul. Pilih format **Struk Thermal 58mm
 |---|---|
 | ![Struk](gambar/09-bukti-setoran.png) | ![Kuitansi](gambar/10-kuitansi.png) |
 
-> Setoran wajib & sukarela rutin bulanan **tidak perlu** diinput di sini — semuanya dibukukan sekaligus lewat
-> **Proses Potong Gaji** ([bagian 6](#6-proses-bulanan-paling-penting)).
+> Setoran wajib & sukarela rutin bulanan **tidak perlu** diinput di sini — semuanya dicatat sekaligus lewat
+> **Catat potong gaji** ([bagian 6](#6-proses-bulanan-paling-penting)).
 
 ### 5.2 Pengambilan (penarikan) simpanan sukarela
 
 Penarikan dilakukan dua tahap: **diajukan**, lalu **disetujui admin**. Uang baru keluar setelah disetujui.
 
-1. Tab **Pengambilan** → pilih anggota. Saldo sukarela (batas maksimal penarikan) tampil.
+1. Pilih **Penarikan sukarela** → pilih anggota. Saldo sukarela (batas maksimal penarikan) tampil.
 2. Isi jumlah dan keterangan, klik **Ajukan Pengambilan**.
 
 ![Pengambilan](gambar/11-pengambilan.png)
@@ -227,9 +238,9 @@ Saat disetujui, aplikasi memeriksa ulang saldo sukarela anggota dan saldo kas ko
 
 Jasa pinjaman **menurun**: tiap bulan jasa = persen × **sisa pokok** awal bulan, jadi makin lama makin kecil.
 
-1. Tab **Pinjaman** → pilih anggota.
-2. Isi **Pokok Pinjaman** dan **Tenor** (maksimal 30 bulan). Persen jasa terisi otomatis dari Pengaturan.
-3. **Angsuran pokok/bulan** boleh dikosongkan (otomatis: pokok ÷ tenor, dibulatkan ke atas ke ribuan).
+1. Pilih **Pinjaman baru** → pilih anggota.
+2. Isi **Pokok Pinjaman** dan **Lama angsuran** (maksimal 30 bulan). Persen jasa terisi otomatis dari Pengaturan.
+3. **Angsuran pokok/bulan** boleh dikosongkan (otomatis: pokok ÷ lama angsuran, dibulatkan ke atas ke ribuan).
 4. Periksa kotak hijau: angsuran bulan depan, lama lunas, dan perkiraan total jasa.
 5. Klik **Cairkan Pinjaman**. Kas keluar, bukti pencairan muncul untuk dicetak.
 
@@ -240,7 +251,7 @@ Jasa pinjaman **menurun**: tiap bulan jasa = persen × **sisa pokok** awal bulan
 ### 5.4 Pinjaman tambahan (anggota masih punya pinjaman)
 
 Bila anggota masih punya pinjaman berjalan, pinjaman baru otomatis **digabung**: sisa lama + pinjaman baru
-menjadi satu sisa pokok, lalu angsuran dihitung ulang dari tenor yang Anda isi. Persen jasa mengikuti
+menjadi satu sisa pokok, lalu angsuran dihitung ulang dari lama angsuran yang Anda isi. Persen jasa mengikuti
 pinjaman lama. Kotak kuning menjelaskan penggabungan ini sebelum Anda menyimpan.
 
 ![Pinjaman tambahan](gambar/13-pinjaman-tambahan.png)
@@ -250,7 +261,7 @@ pinjaman lama. Kotak kuning menjelaskan penggabungan ini sebelum Anda menyimpan.
 Untuk pembayaran **tambahan**: mencicil ekstra atau **melunasi**. Tagihan bulanan tetap ditagih seperti biasa.
 Untuk membayar tagihan bulan tertentu, pakai [Bayar Tagihan](#58-bayar-tagihan-bulanan-tanpa-potong-gaji).
 
-1. Tab **Bayar Angsuran** → pilih anggota → pilih pinjaman.
+1. Pilih **Cicilan tambahan / pelunasan** → pilih anggota → pilih pinjaman.
 2. Kotak info menampilkan sisa pokok, angsuran normal, dan jasa bulan ini.
 3. Isi **Pokok** dan **Jasa**:
    - Bila jasa bulan ini **sudah ditagih** lewat potong gaji, isi jasa **0** (hanya bayar pokok tambahan).
@@ -261,58 +272,63 @@ Untuk membayar tagihan bulan tertentu, pakai [Bayar Tagihan](#58-bayar-tagihan-b
 
 Tagihan bulan berikutnya otomatis menyesuaikan sisa pinjaman yang baru.
 
-### 5.6 Migrasi
+### 5.6 Belanja, pemasukan lain, dan penyusutan
 
-Tab **Migrasi** hanya dipakai **sekali**, saat pertama memindahkan pinjaman lama dari Excel. Tidak ada kas
-keluar. Dalam pemakaian sehari-hari tab ini tidak perlu disentuh.
+- **Belanja / biaya koperasi**: pilih **Untuk apa** (biaya operasional, ATK, konsumsi RAT, honor pengurus, THR,
+  pengeluaran dana dari SHU, pembelian inventaris, dll.), isi **Nominal** dan **Keterangan** (wajib, mis.
+  "Transport jenguk anggota sakit"), lalu klik **Catat Pengeluaran**. Kas langsung berkurang. Simpan nota aslinya.
+- **Pemasukan lain**: uang masuk di luar simpanan & angsuran (mis. bunga bank, sisa konsumsi RAT).
+- **Penyusutan barang inventaris** (admin): pilih jenisnya di formulir **Pemasukan lain**. Tidak ada uang yang
+  keluar; biasanya dicatat sekali setahun sebelum tutup buku.
 
-### 5.7 Riwayat transaksi
+### 5.7 Mencetak ulang bukti
 
-Menu **Transaksi** → tab **Riwayat**: semua setoran, pengambilan, angsuran, dan pinjaman. Saring menurut jenis
-dan tanggal, cari nama, klik **Struk** untuk mencetak ulang bukti, atau (admin) **Batalkan** transaksi yang
-salah.
+Menu **Lihat Data** → **Semua Transaksi**. Saring menurut jenis dan tanggal, cari nama, lalu klik **Struk**.
 
-![Riwayat transaksi](gambar/15-riwayat.png)
+![Semua transaksi](gambar/15-riwayat.png)
 
 ### 5.8 Bayar tagihan bulanan tanpa potong gaji
 
 Untuk anggota yang membayar tagihan bulanannya sendiri, termasuk yang **terlambat**.
 
-1. Menu **Transaksi** → tab **Bayar Tagihan** → pilih anggota. Bulan yang belum dibayar muncul beserta jumlahnya.
+1. Pilih **Bayar tagihan bulanan** → pilih anggota. Bulan yang belum dibayar muncul beserta jumlahnya.
+   Bisa juga dari **Lihat Data → Belum Bayar**, klik **Bayar** di baris namanya.
 2. Centang bulan yang dibayar (boleh lebih dari satu).
 3. Isi **Tanggal uang diterima**, periksa totalnya, lalu klik **Catat Pembayaran**. Satu bukti pembayaran muncul
    untuk dicetak.
 
-Simpanan wajib, sukarela rutin, angsuran, dan jasa bulan itu tercatat sekaligus. Di **Bulanan → Tagihan**
+![Bayar tagihan bulanan](gambar/34-bayar-tagihan.png)
+
+Simpanan wajib, sukarela rutin, angsuran, dan jasa bulan itu tercatat sekaligus. Di **Tagihan Bulanan**
 statusnya menjadi **dibayar tunai**: tidak ikut diproses potong gaji, dan tidak dicetak di daftar & slip tagihan.
 
 - Kas tercatat pada tanggal uang diterima. Keterlambatan tidak dikenai denda.
 - Tagihan tahun lama harus dibayar **sebelum tutup buku**.
-- Salah catat? Batalkan tiap transaksinya di **Riwayat**; tagihannya otomatis terbuka lagi.
+- Salah catat? Batalkan tiap transaksinya di **Lihat Data → Semua Transaksi**; tagihannya otomatis terbuka lagi.
 
 ---
 
 ## 6. Proses bulanan (paling penting)
 
-Buka menu **Bulanan**. Di atas ada **5 langkah** yang otomatis tercentang bila sudah dikerjakan:
+Buka menu **Tagihan Bulanan**. Di atas ada **5 langkah** yang otomatis tercentang bila sudah dikerjakan:
 
 ![Langkah bulanan](gambar/17-langkah-bulanan.png)
 
 | Langkah | Kapan | Siapa |
 |---|---|---|
-| 1. Tinjau tagihan | Awal bulan | Bendahara/petugas |
+| 1. Periksa tagihan | Awal bulan | Bendahara/petugas |
 | 2. Cetak slip & daftar | Awal bulan, sebelum tgl 10 | Bendahara/petugas |
-| 3. Bukukan potong gaji | Setelah gaji dibayar (± tgl 10) | **Admin** |
+| 3. Catat potong gaji | Setelah gaji dibayar (± tgl 10) | **Admin** |
 | 4. Hitung jasa sukarela | Akhir bulan (tgl 25–31) | Bendahara/petugas |
-| 5. Posting & kunci | Akhir bulan, setelah diperiksa | **Admin** |
+| 5. Simpan & kunci jasa | Akhir bulan, setelah diperiksa | **Admin** |
 
 ![Halaman Bulanan](gambar/16-bulanan.png)
 
-### Langkah 1 — Tinjau tagihan
+### Langkah 1 — Periksa tagihan
 
 1. Pilih **bulan** dan **tahun**, klik **Tampilkan**.
 2. Tabel menampilkan tagihan tiap anggota: **pokok** (bila belum pernah), **wajib**, **sukarela rutin**,
-   **angsuran** pokok, dan **jasa** pinjaman, beserta jumlah dan sisa piutang.
+   **angsuran** pokok, dan **jasa** pinjaman, beserta jumlah dan sisa pinjaman.
 
 ![Tabel tagihan](gambar/16a-tabel-tagihan.png)
 
@@ -324,7 +340,7 @@ perubahan sukarela rutin. Tagihan dihitung dari data saat itu.
 - **Cetak Daftar Tagihan**: satu tabel semua anggota (kertas A4 mendatar), untuk diserahkan ke **bendahara
   gaji** sebagai dasar potongan.
 - **Cetak Slip Tagihan (6/lembar)**: slip per anggota (6 slip per lembar A4), untuk dibagikan ke anggota.
-  Slip memuat sisa piutang dan saldo sukarela.
+  Slip memuat sisa pinjaman dan saldo sukarela.
 
 | Slip tagihan | Daftar tagihan |
 |---|---|
@@ -333,23 +349,23 @@ perubahan sukarela rutin. Tagihan dihitung dari data saat itu.
 Di jendela pratinjau, klik **Cetak / Simpan PDF**. Untuk menyimpan sebagai file, pilih **Simpan sebagai PDF**
 pada pilihan printer.
 
-### Langkah 3 — Bukukan potong gaji (admin)
+### Langkah 3 — Catat potong gaji (admin)
 
 Setelah gaji dibayar dan potongan koperasi diterima:
 
 1. Tampilkan lagi tagihan bulan itu.
-2. Periksa **centang di kolom kiri**: anggota yang dicentang akan dibukukan. Anggota **nonaktif** (misalnya
+2. Periksa **centang di kolom kiri**: anggota yang dicentang akan dicatat. Anggota **nonaktif** (misalnya
    masih punya pinjaman) tidak dicentang otomatis — centang manual hanya bila memang dipotong.
 3. Kolom **Potong angsuran**: kosongkan centang bila angsuran anggota tertentu **tidak** dipotong bulan ini
-   (misalnya gajinya tidak cukup). Simpanannya tetap dibukukan, angsurannya tetap tertagih bulan depan.
-4. Klik **Proses Potong Gaji (yang dicentang)** → konfirmasi **Bukukan**.
+   (misalnya gajinya tidak cukup). Simpanannya tetap dicatat, angsurannya tetap tertagih bulan depan.
+4. Klik **Catat potong gaji (yang dicentang)** → konfirmasi **Catat**.
 5. Status anggota berubah menjadi **Tercatat**. Kas masuk dan jurnal dibuat otomatis.
 
 Proses aman diulang: yang sudah tercatat dilewati, tidak akan dobel.
 
-> **Salah membukukan?** Klik **Batalkan pembukuan bulan ini** (isi alasan). Semua setoran & angsuran hasil
-> potong gaji bulan itu dibatalkan dengan jejak, lalu Anda bisa membukukan ulang. Bila pembatalan itu sendiri
-> keliru, gunakan **Pulihkan pembukuan yang dibatalkan**.
+> **Salah mencatat?** Klik **Batalkan catatan bulan ini** (isi alasan). Semua setoran & angsuran hasil
+> potong gaji bulan itu dibatalkan dengan jejak, lalu Anda bisa mencatat ulang. Bila pembatalan itu sendiri
+> keliru, gunakan **Pulihkan catatan yang dibatalkan**.
 
 ### Langkah 4 — Hitung jasa simpanan sukarela
 
@@ -362,52 +378,84 @@ semua penarikan bulan itu diinput**, karena rumus bawaan memakai **saldo terenda
 
 ![Konfirmasi hitung jasa](gambar/20a-konfirmasi-jasa.png)
 
-3. Periksa daftar: saldo dasar dan jasa tiap anggota, status **DRAFT**.
+3. Periksa daftar: saldo dasar dan jasa tiap anggota. Statusnya **Belum dikunci**.
 
 ![Pratinjau jasa sukarela](gambar/20-jasa-sukarela.png)
 
-> Bila muncul peringatan bahwa bulan-bulan sebelumnya **belum diposting**, jangan posting dulu. Gunakan
-> **Jasa bulan yang terlewat…** (admin): bulan-bulan itu dihitung dan diposting berurutan.
+> Bila muncul peringatan bahwa bulan-bulan sebelumnya **belum dikunci**, jangan dikunci dulu. Gunakan
+> **Jasa bulan yang terlewat…** (admin): bulan-bulan itu dihitung dan dikunci berurutan.
 
-### Langkah 5 — Posting & kunci (admin)
+### Langkah 5 — Simpan & kunci (admin)
 
-Bila angka jasa sudah benar, klik **Posting & kunci** → konfirmasi. Jasa ditambahkan ke saldo sukarela, jurnal
+Bila angka jasa sudah benar, klik **Simpan & kunci** → konfirmasi. Jasa ditambahkan ke saldo sukarela, jurnal
 dibuat, dan data bulan itu terkunci.
 
-> Salah posting? Admin bisa memakai **Batalkan jasa…** untuk bulan itu (dan bulan sesudahnya), lalu menghitung
+> Terlanjur dikunci padahal salah? Admin bisa memakai **Batalkan jasa…** untuk bulan itu (dan bulan sesudahnya), lalu menghitung
 > ulang lewat **Jasa bulan yang terlewat…**.
 
 ---
 
-## 7. Kas dan pengeluaran
+## 7. Melihat data
 
-Menu **Keuangan** → **Kas & Pengeluaran**.
+Menu **Lihat Data** berisi semua catatan koperasi. Halaman ini hanya untuk melihat, jadi aman dibuka kapan saja.
 
-![Kas dan pengeluaran](gambar/21-kas.png)
+| Ingin tahu | Buka tab |
+|---|---|
+| Siapa sudah bayar bulan apa, dan berapa | **Per Bulan** |
+| Semua catatan satu anggota, seperti buku tabungan | **Per Anggota** |
+| Saldo pokok, wajib, dan sukarela semua anggota | **Simpanan** |
+| Siapa yang meminjam, sisanya, dan perkiraan lunas | **Pinjaman** |
+| Siapa yang belum bayar dan bulan apa | **Belum Bayar** |
+| Uang masuk, uang keluar, dan saldo tiap bulan | **Kas** |
+| Daftar seluruh transaksi, cetak ulang struk | **Semua Transaksi** |
 
-### Mencatat pengeluaran
+### Per Bulan
 
-1. Pilih **Kategori** (biaya operasional, ATK, konsumsi RAT, honor pengurus, THR, pengeluaran dana dari SHU,
-   pembelian inventaris, dll.).
-2. Isi **Nominal** dan **Keterangan** (wajib, mis. "Transport jenguk Bu Nina").
-3. Klik **Catat Pengeluaran** → konfirmasi. Kas langsung berkurang.
+![Per bulan](gambar/31-per-bulan.png)
 
-Simpan nota/kuitansi aslinya sebagai bukti fisik.
+Satu baris per anggota, satu kolom per bulan. Pilih **tahun** dan **jenis pembayaran** (semua, wajib, sukarela,
+pokok, angsuran + jasa). Tulisan **belum** = belum dibayar, **kurang** = baru dibayar sebagian; warna merah berarti
+bulannya sudah lewat. Klik nama untuk membuka bukunya. Bulan yang belum ada datanya tidak ditampilkan.
 
-### Pemasukan lain-lain & penyusutan
+### Per Anggota
 
-- **Penghasilan lain-lain**: kas masuk di luar simpanan & angsuran (mis. bunga bank, sisa konsumsi RAT).
-- **Penyusutan inventaris** (admin): jurnal tanpa uang keluar, biasanya sekali setahun sebelum tutup buku.
+![Buku anggota](gambar/32-buku-anggota.png)
 
-### Mutasi kas
+Pilih nama. Setiap baris menunjukkan uang yang dibayar atau diterima anggota, lalu jumlah simpanan dan sisa
+pinjamannya setelah transaksi itu. Cocok dicetak bila anggota meminta rincian.
 
-Pilih bulan, klik **Tampilkan** untuk melihat semua kas masuk/keluar beserta referensinya.
+### Simpanan
+
+Saldo **pokok, wajib, sukarela, jumlah simpanan**, dan **sisa pinjaman** tiap anggota saat ini, dengan jumlah di
+baris paling bawah. Bisa disaring (yang punya sukarela, yang punya pinjaman), dicari, dan diurutkan. Di HP, kolom
+pokok dan wajib disembunyikan (sudah termasuk di jumlah simpanan).
+
+### Pinjaman
+
+![Daftar pinjaman](gambar/36-daftar-pinjaman.png)
+
+Perkiraan lunas dihitung bila angsuran dibayar rutin tiap bulan.
+
+### Belum Bayar
+
+![Belum bayar](gambar/33-belum-bayar.png)
+
+Pilih termasuk bulan ini, atau hanya bulan yang sudah lewat. Klik **Bayar** untuk langsung mencatat pembayarannya.
+
+### Kas
+
+![Kas per bulan](gambar/21-kas.png)
+
+Tabel atas: uang masuk, uang keluar, dan saldo akhir tiap bulan. Klik nama bulan untuk melihat rinciannya di bawah.
+Mencatat belanja dan pemasukan lain dilakukan di **Catat Transaksi** ([5.6](#56-belanja-pemasukan-lain-dan-penyusutan)).
+
+Sebagian besar halaman punya tombol **Cetak**; yang dicetak mengikuti saringan yang sedang tampil.
 
 ---
 
 ## 8. Laporan keuangan
 
-Menu **Keuangan** → **Laporan & SHU**.
+Menu **Laporan**.
 
 ![Laporan](gambar/22-laporan.png)
 
@@ -436,7 +484,7 @@ Kartu lain di halaman ini:
   bawah berisi bagian tiap anggota dengan **jumlah yang dibagikan**. Yang dibagikan ke anggota hanya pos **Dana
   Anggota** (persennya diatur di Tahun Buku & RAT), jadi memang lebih kecil dari total SHU. Tanda ✅ berarti
   jumlahnya cocok; selisih beberapa rupiah adalah pembulatan.
-- **Generate Laporan ke Spreadsheet**: menulis laporan ke sheet arsip di spreadsheet.
+- **Tulis laporan ke Google Spreadsheet**: menulis laporan ke sheet arsip di spreadsheet.
 - **Laporan RAT** (admin): membuat file Word (kertas F4) berisi undangan, tata tertib, laporan pengurus &
   pengawas, rasio keuangan, dan rencana kerja. Isi tanggal, waktu, tempat RAT, lalu klik **Buat file Word**.
 
@@ -446,13 +494,13 @@ Kartu lain di halaman ini:
 
 Hanya **admin**, dan hanya transaksi yang masih **Tercatat** (belum terkunci tutup buku).
 
-1. Cari transaksinya: **Transaksi → Riwayat**, atau tab riwayat di **profil anggota**.
+1. Cari transaksinya: **Lihat Data → Semua Transaksi**, atau tab riwayat di **profil anggota**.
 2. Klik **Batalkan** di baris transaksi.
 3. Isi **alasan** (mis. "salah input nominal"), klik **Batalkan transaksi**.
 4. Status menjadi **Dibatalkan**; kas dan jurnal dibalik otomatis. Input ulang transaksi yang benar bila perlu.
 
-**Pengeluaran, pemasukan lain-lain, dan penyusutan** dibatalkan dari **Keuangan → Kas & Pengeluaran → Mutasi Kas**:
-tampilkan bulannya, lalu klik **Batalkan** di barisnya.
+**Pengeluaran, pemasukan lain-lain, dan penyusutan** dibatalkan dari **Lihat Data → Kas**:
+klik bulannya, lalu klik **Batalkan** di barisnya.
 
 Urutan khusus untuk pinjaman: batalkan dulu **angsurannya**, baru pinjamannya. Untuk pinjaman tambahan,
 batalkan pinjaman tambahan sebelum pinjaman induknya.
@@ -466,7 +514,7 @@ baru **ditolak** — jadi kerjakan **di awal Januari**, sebelum potong gaji Janu
 
 ### Persiapan
 
-1. Pastikan potong gaji dan **jasa sukarela Desember sudah diposting**, dan tidak ada pengajuan penarikan yang
+1. Pastikan potong gaji dan **jasa sukarela Desember sudah dikunci**, dan tidak ada pengajuan penarikan yang
    masih menunggu (setujui sebelum 31 Desember, atau tolak lalu ajukan lagi setelah tutup buku).
 2. Catat penyusutan inventaris (bila ada).
 3. Cetak laporan akhir tahun (Rugi Laba, Neraca, Penjelasan Neraca, Daftar SHU) untuk arsip/RAT.
@@ -506,7 +554,7 @@ Menu **Pengaturan**:
   ![Pengguna](gambar/28-pengguna.png)
 
 - **Log Aktivitas**: jejak semua perubahan (siapa, kapan, apa).
-- **Import Data Awal**: hanya untuk pemasangan awal.
+- **Pindahan dari Excel** (di Koperasi & Tahun Buku): saldo awal dan pinjaman lama, hanya untuk pemasangan awal.
 
 ---
 
@@ -514,14 +562,15 @@ Menu **Pengaturan**:
 
 | Kapan | Pekerjaan | Di aplikasi |
 |---|---|---|
-| Setiap ada transaksi | Setoran tunai, pengajuan penarikan, pinjaman, bayar angsuran, pengeluaran | Transaksi / Keuangan |
+| Setiap ada transaksi | Setoran tunai, pengajuan penarikan, pinjaman, cicilan tambahan, belanja | Catat Transaksi |
 | Setiap hari kerja | Setujui/tolak pengajuan penarikan (admin) | Beranda |
-| Tgl 1–9 | Tinjau tagihan, cetak daftar & slip, serahkan ke bendahara gaji | Bulanan, langkah 1–2 |
-| ± Tgl 10 (setelah gaji) | Bukukan potong gaji (admin) | Bulanan, langkah 3 |
-| Tgl 25–31 | Hitung jasa sukarela, periksa, posting (admin) | Bulanan, langkah 4–5 |
-| Akhir bulan | Cetak Buku Kas bulan itu | Keuangan → Laporan |
+| Tgl 1–9 | Periksa tagihan, cetak daftar & slip, serahkan ke bendahara gaji | Tagihan Bulanan, langkah 1–2 |
+| ± Tgl 10 (setelah gaji) | Catat potong gaji (admin) | Tagihan Bulanan, langkah 3 |
+| Tgl 25–31 | Hitung jasa sukarela, periksa, kunci (admin) | Tagihan Bulanan, langkah 4–5 |
+| Akhir bulan | Lihat siapa yang belum bayar | Lihat Data → Belum Bayar |
+| Akhir bulan | Cetak Buku Kas bulan itu | Laporan |
 | Awal Januari | Persiapan & tutup buku (admin) | Pengaturan → Tutup Buku |
-| Menjelang RAT | Laporan keuangan & Laporan RAT (Word) | Keuangan → Laporan |
+| Menjelang RAT | Laporan keuangan & Laporan RAT (Word) | Laporan |
 
 Bila admin sudah memasang tugas otomatis, aplikasi mengirim **email pengingat** tanggal 10 (potong gaji) dan
 tanggal 25 (jasa sukarela), serta **cadangan spreadsheet** ke Google Drive setiap tanggal 1.
@@ -549,35 +598,38 @@ Wajib bulan itu sudah tercatat (biasanya lewat potong gaji). Bila memang salah, 
 
 **Anggota baru tidak muncul di tagihan bulan ini.**
 Anggota yang mendaftar setelah tanggal 10 baru ditagih bulan berikutnya. Bila ia sudah membayar tunai bulan
-ini, catat lewat **Transaksi → Setoran**.
+ini, catat lewat **Catat Transaksi → Simpanan / tabungan**.
 
 **Pinjaman yang baru cair tidak ada angsurannya di tagihan bulan ini.**
 Benar. Pinjaman mulai ditagih **bulan depan**; di tagihan terlihat label "pinjaman baru".
 
 **Gaji anggota tidak cukup untuk dipotong angsuran bulan ini. Bagaimana?**
-Saat membukukan potong gaji, **hilangkan centang "Potong angsuran"** untuk anggota itu. Simpanannya tetap
-dibukukan; angsurannya tetap tertagih di bulan berikutnya, dan jasanya dihitung dari sisa pokok yang masih ada.
+Saat mencatat potong gaji, **hilangkan centang "Potong angsuran"** untuk anggota itu. Simpanannya tetap
+dicatat; angsurannya tetap tertagih di bulan berikutnya, dan jasanya dihitung dari sisa pokok yang masih ada.
 
 **Anggota membayar sendiri, tidak lewat potong gaji, kadang terlambat.**
-**Transaksi → Bayar Tagihan** → pilih nama → centang bulan yang dibayar. Tagihan bulan itu otomatis lunas.
+**Catat Transaksi → Bayar tagihan bulanan** → pilih nama → centang bulan yang dibayar. Tagihan bulan itu otomatis lunas.
 
 **Di mana melihat jumlah simpanan dan sukarela masing-masing anggota?**
-**Anggota → Rekap Simpanan & Pinjaman**. Untuk riwayat satu orang, klik namanya.
+**Lihat Data → Simpanan**. Untuk catatan satu orang, buka **Lihat Data → Per Anggota**.
+
+**Di mana melihat siapa yang belum bayar?**
+**Lihat Data → Belum Bayar**. Untuk melihat setahun penuh, buka **Lihat Data → Per Bulan**.
 
 **Anggota ingin melunasi pinjaman lebih cepat.**
-**Transaksi → Bayar Angsuran** → pilih pinjaman → isi **pokok = sisa pokok** (yang tertulis di kotak info).
+**Catat Transaksi → Cicilan tambahan / pelunasan** → pilih pinjaman → isi **pokok = sisa pokok** (yang tertulis di kotak info).
 Isi jasa bulan ini bila belum ditagih lewat potong gaji.
 
 **Anggota ingin pinjam lagi padahal pinjaman lama belum lunas.**
-Input saja di **Transaksi → Pinjaman**. Aplikasi menggabungkannya dengan sisa lama (lihat [5.4](#54-pinjaman-tambahan-anggota-masih-punya-pinjaman)).
+Catat saja di **Catat Transaksi → Pinjaman baru**. Aplikasi menggabungkannya dengan sisa lama (lihat [5.4](#54-pinjaman-tambahan-anggota-masih-punya-pinjaman)).
 
 **Kenapa jasa sukarela anggota ini Rp 0 / tidak muncul?**
 Jasa tidak diberikan bila saldo dasar bulan itu 0 (misalnya anggota baru, atau saldonya sempat habis
 ditarik). Dengan rumus bawaan, dasar jasa adalah **saldo sukarela terendah** dalam bulan itu.
 
 **Saya sudah menghitung jasa, lalu ada penarikan yang terlambat diinput.**
-Selama masih **DRAFT**, admin bisa memakai **Batalkan jasa…** untuk bulan itu lalu menghitung ulang. Bila sudah
-diposting, gunakan **Batalkan jasa…** lalu **Jasa bulan yang terlewat…**.
+Selama **belum dikunci**, admin bisa memakai **Batalkan jasa…** untuk bulan itu lalu menghitung ulang. Bila sudah
+dikunci, gunakan **Batalkan jasa…** lalu **Jasa bulan yang terlewat…**.
 
 **Penarikan diajukan bulan lalu tapi baru disetujui sekarang. Masuk kas bulan apa?**
 Kas keluar dicatat pada **tanggal disetujui** (hari uang benar-benar keluar).
@@ -604,8 +656,8 @@ Data tersimpan di Google Sheets milik koperasi, bukan di perangkat Anda. Bila tu
 spreadsheet dibuat setiap tanggal 1 di Google Drive.
 
 **Apakah petugas bisa melihat dan mengubah semua data?**
-Petugas (operator) bisa input harian dan melihat laporan, tetapi tidak bisa menyetujui penarikan, membukukan
-potong gaji, memposting jasa, membatalkan transaksi, atau mengubah pengaturan.
+Petugas (operator) bisa input harian dan melihat laporan, tetapi tidak bisa menyetujui penarikan, mencatat
+potong gaji, mengunci jasa, membatalkan transaksi, atau mengubah pengaturan.
 
 **Bolehkah saya mengedit langsung di spreadsheet?**
 Sebaiknya tidak. Perubahan langsung tidak membuat kas, jurnal, dan log, sehingga laporan bisa tidak seimbang.
@@ -620,7 +672,7 @@ Sebaiknya tidak. Perubahan langsung tidak membuat kas, jurnal, dan log, sehingga
 | Halaman kosong / berputar terus | Muat ulang (F5). Periksa koneksi internet. |
 | *"Sesi Anda sudah berakhir"* | Masuk lagi; sesi berlaku sekitar 8 jam. |
 | Tombol tertentu tidak terlihat | Fitur itu khusus admin. Minta admin mengerjakannya. |
-| Saldo kas di laporan tidak cocok | Jangan cetak dulu. Periksa **Kas → Mutasi Kas** bulan itu dan hubungi admin. |
+| Saldo kas di laporan tidak cocok | Jangan cetak dulu. Periksa **Lihat Data → Kas** bulan itu dan hubungi admin. |
 | Neraca tidak seimbang | Hubungi admin/pemasang aplikasi; biasanya karena data saldo awal atau perubahan langsung di sheet. |
 | Data terhapus/rusak | Admin dapat memakai salinan cadangan di folder Google Drive *Backup Koperasi …*. |
 

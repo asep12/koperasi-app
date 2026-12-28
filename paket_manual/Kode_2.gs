@@ -5,8 +5,203 @@
  * FILE INI DIBUAT OTOMATIS oleh tools/buat_paket_manual.py. Jangan disunting di sini:
  * ubah file aslinya di repositori, lalu jalankan ulang alat tersebut.
  *
- * Berisi: log_email_backup.js, migrasi.js, pinjaman.js, profil_koperasi.js, rat.js, reset_data.js, ringkasan_struk.js, sesi.js, setup.js, simpanan.js
+ * Berisi: lihat_data.js, log_email_backup.js, migrasi.js, pinjaman.js, profil_koperasi.js, rat.js, reset_data.js, ringkasan_struk.js, sesi.js, setup.js
  */
+
+// ===== lihat_data.js =====
+/**
+ * ============================================================
+ * LIHAT DATA — lihat_data.js
+ * ============================================================
+ * Data untuk menu "Lihat Data". Semuanya HANYA MEMBACA:
+ *
+ * - apiDataPerBulan   pembayaran semua anggota Januari–Desember + tagihan yang belum dibayar
+ * - apiBukuAnggota    buku satu anggota: semua uang masuk/keluar dengan saldo berjalan
+ * - apiDaftarPinjaman semua pinjaman: dibayar, sisa, angsuran, perkiraan lunas
+ * - ringkasanKasBulanan_  kas masuk/keluar/saldo akhir tiap bulan (dipakai apiMutasiKas)
+ * ============================================================
+ */
+
+const BAGIAN_BAYAR = ['pokok', 'wajib', 'sukarela', 'angsuran', 'jasa'];
+
+function barisBerlaku_(r) { return r.status_lock !== STATUS_LOCK.VOID; }
+
+/** Tahun-tahun yang punya data di sheet itu + tahun buku aktif, terbaru di atas. */
+function daftarTahunData_(daftarSheet) {
+  const ada = {};
+  ada[getTahunAktif() || new Date().getFullYear()] = true;
+  daftarSheet.forEach(function(s) {
+    sheetToObjects(s).forEach(function(r) { if (barisBerlaku_(r) && Number(r.tahun)) ada[Number(r.tahun)] = true; });
+  });
+  return Object.keys(ada).map(Number).sort(function(a, b) { return b - a; });
+}
+
+/**
+ * Tagihan yang belum dibayar SEMUA anggota: id_anggota → bulan → { pokok, …, jumlah }.
+ * Aturannya sama dengan Bayar Tagihan (apiTunggakan): Januari s.d. bulan berjalan tahun buku aktif.
+ */
+function tagihanBelumDibayar_() {
+  const periode = periodeBawaan_(), hasil = {}, masuk = {};
+  sheetToObjects(SHEET.ANGGOTA).forEach(function(a) { masuk[String(a.id_anggota)] = a.tanggal_masuk; });
+  for (let b = 1; b <= periode.bulan; b++) {
+    hitungTagihanBulanan(periode.tahun, b, null, true).baris.forEach(function(t) {
+      if (belumJadiAnggota_(masuk[t.id], periode.tahun, b)) return;
+      const r = sisaDariTagihan_(t);
+      if (r) (hasil[t.id] = hasil[t.id] || {})[b] = r;
+    });
+  }
+  return hasil;
+}
+
+/** @param {Object} f { tahun } */
+function apiDataPerBulan(f) {
+  requireRole(['admin', 'operator']);
+  MODE_SENYAP = true;
+  const periode = periodeBawaan_(), kini = new Date();
+  const tahun = Number(f && f.tahun) || periode.tahun;
+  const isi = {};
+  const tambah = function(r, bagian, nilai) {
+    if (Number(r.tahun) !== tahun || !barisBerlaku_(r) || !Number(nilai)) return;
+    const id = String(r.id_anggota), b = Number(r.bulan);
+    isi[id] = isi[id] || {};
+    isi[id][b] = isi[id][b] || {};
+    isi[id][b][bagian] = (isi[id][b][bagian] || 0) + Number(nilai);
+  };
+  sheetToObjects(SHEET.SIMPANAN).forEach(function(r) { tambah(r, String(r.jenis_simpanan), r.jumlah_setoran); });
+  sheetToObjects(SHEET.ANGSURAN).forEach(function(r) {
+    tambah(r, 'angsuran', r.angsuran_pokok);
+    tambah(r, 'jasa', r.jasa);
+  });
+
+  const aktif = tahun === periode.tahun, belum = aktif ? tagihanBelumDibayar_() : {};
+  const baris = sheetToObjects(SHEET.ANGGOTA).map(function(a) {
+    const id = String(a.id_anggota);
+    return { id: id, nama: String(a.nama), status: String(a.status), bayar: isi[id] || {}, belum: belum[id] || {} };
+  }).filter(function(a) {
+    return Object.keys(a.bayar).length || Object.keys(a.belum).length || (aktif && a.status === 'aktif');
+  });
+  return { tahun: tahun, tahunAda: daftarTahunData_([SHEET.SIMPANAN, SHEET.ANGSURAN]), baris: baris,
+    // tagihan bulan ini belum tentu terlambat; bulan sebelumnya pasti
+    bulanBerjalan: aktif && tahun === kini.getFullYear() ? kini.getMonth() + 1 : 13,
+    profil: getProfilKoperasi(), tanggal: tglTtd(new Date()) };
+}
+
+/**
+ * Buku satu anggota, urut dari yang terlama. Saldo akhirnya = saldo di profil.
+ * d = perubahan simpanan, u = perubahan sisa pinjaman, masuk/keluar = uang yang diserahkan/diterima.
+ */
+function apiBukuAnggota(id) {
+  requireRole(['admin', 'operator']);
+  MODE_SENYAP = true;
+  id = String(id || '');
+  const a = getAnggota(id);
+  if (!a) throw new Error('Anggota tidak ditemukan.');
+  const milik = function(r) { return String(r.id_anggota) === id && barisBerlaku_(r); };
+  const baris = [];
+  const tambah = function(waktu, no, uraian, masuk, keluar, d, u) {
+    const t = waktu ? new Date(waktu) : null, sah = t && !isNaN(t.getTime());
+    baris.push({ urut: sah ? t.getTime() : 0, no: String(no || ''), tgl: sah ? formatTgl(t) : '',
+      tahun: sah ? t.getFullYear() : 0, uraian: uraian, masuk: masuk, keluar: keluar, d: d, u: u });
+  };
+  const n = function(v) { return Number(v) || 0; };
+  const bulanTagihan = function(r) { return NAMA_BULAN_PANJANG[n(r.bulan) - 1] ? ' ' + NAMA_BULAN_PANJANG[n(r.bulan) - 1] + ' ' + r.tahun : ''; };
+
+  getRowsByFilter(SHEET.SALDO_AWAL, milik).forEach(function(r) {
+    const jenis = JENIS_SALDO_AWAL_SIMPANAN[r.jenis];
+    if (jenis && !isSaldoAwalSalinan(r)) tambah(null, '', 'Saldo awal simpanan ' + jenis, 0, 0, n(r.nominal), 0);
+  });
+  getRowsByFilter(SHEET.SIMPANAN, milik).forEach(function(r) {
+    tambah(r.tanggal, r.id_transaksi, 'Simpanan ' + r.jenis_simpanan + (r.jenis_simpanan === 'wajib' ? bulanTagihan(r) : ''),
+      n(r.jumlah_setoran), 0, n(r.jumlah_setoran), 0);
+  });
+  getRowsByFilter(SHEET.PENGAMBILAN, milik).forEach(function(r) {
+    if (r.status_approval !== 'APPROVED') return;
+    tambah(r.tanggal, r.id_pengambilan, 'Penarikan simpanan ' + (r.jenis_simpanan || 'sukarela'),
+      0, n(r.jumlah), -n(r.jumlah), 0);
+  });
+  getRowsByFilter(SHEET.JASA_SUKARELA, milik).forEach(function(r) {
+    if (r.status_posting !== 'POSTED') return;
+    tambah(new Date(n(r.tahun), n(r.bulan), 0, 23), r.id, 'Jasa simpanan sukarela' + bulanTagihan(r) + ' (menambah saldo)',
+      0, 0, n(r.nominal_jasa), 0);
+  });
+  const lama = {};   // pinjaman cara lama: sisanya termasuk jasa
+  getRowsByFilter(SHEET.PINJAMAN, milik).forEach(function(p) {
+    const menurun = isJasaMenurun(p), pindahan = String(p.keterangan || '').indexOf('MIGRASI') === 0;
+    if (!menurun) lama[String(p.id_pinjaman)] = true;
+    tambah(p.tanggal, p.id_pinjaman, pindahan ? 'Pinjaman lama (pindahan dari Excel)'
+      : String(p.id_induk || '') ? 'Tambahan pinjaman' : 'Pinjaman baru',
+      0, pindahan ? 0 : n(p.nominal), 0, menurun ? n(p.nominal) : n(p.total_tagihan));
+  });
+  getRowsByFilter(SHEET.ANGSURAN, milik).forEach(function(r) {
+    tambah(r.tanggal, r.id_angsuran, 'Angsuran' + bulanTagihan(r) + (n(r.jasa) ? ' (termasuk jasa ' + formatRupiah(r.jasa) + ')' : ''),
+      n(r.total_bayar), 0, 0, -(lama[String(r.id_pinjaman)] ? n(r.total_bayar) : n(r.angsuran_pokok)));
+  });
+
+  // Hari yang sama: pinjaman dulu baru angsurannya, simpanan dulu baru penarikannya
+  baris.forEach(function(b, i) { b.i = i; });
+  const hari = function(b) { return Math.floor((b.urut + 7 * 3600000) / 86400000); };
+  baris.sort(function(x, y) {
+    return (hari(x) - hari(y)) || ((x.u > 0 || x.d > 0 ? 0 : 1) - (y.u > 0 || y.d > 0 ? 0 : 1)) || (x.i - y.i);
+  });
+  let saldo = 0, utang = 0;
+  baris.forEach(function(b) {
+    saldo += b.d; utang += b.u;
+    b.saldo = saldo; b.utang = utang;
+    delete b.i; delete b.urut; delete b.d; delete b.u;
+  });
+  return { id: id, nama: String(a.nama), status: String(a.status), baris: baris, saldo: saldo, utang: utang,
+    profil: getProfilKoperasi(), tanggal: tglTtd(new Date()) };
+}
+
+/** Semua pinjaman (tambahan digabung ke induknya) dengan perkiraan bulan lunas. */
+function apiDaftarPinjaman() {
+  requireRole(['admin', 'operator']);
+  MODE_SENYAP = true;
+  const periode = periodeBawaan_(), nama = {}, bayar = {};
+  sheetToObjects(SHEET.ANGGOTA).forEach(function(a) { nama[String(a.id_anggota)] = String(a.nama); });
+  getRowsByFilter(SHEET.ANGSURAN, barisBerlaku_).forEach(function(r) {
+    const b = bayar[String(r.id_pinjaman)] = bayar[String(r.id_pinjaman)] || { jasa: 0 };
+    b.jasa += Number(r.jasa) || 0;
+  });
+  const baris = getRowsByFilter(SHEET.PINJAMAN, function(p) {
+    return barisBerlaku_(p) && !String(p.id_induk || '');
+  }).map(function(p) {
+    const id = String(p.id_pinjaman), menurun = isJasaMenurun(p), sisa = getSisaPinjaman(id);
+    const total = menurun ? getBarisPokokPinjaman(id).reduce(function(s, r) { return s + (Number(r.nominal) || 0); }, 0)
+      : Number(p.total_tagihan) || 0;
+    const b = { id: id, id_anggota: String(p.id_anggota), nama: nama[String(p.id_anggota)] || String(p.id_anggota),
+      tgl: formatTgl(p.tanggal), status: sisa > 0 ? 'aktif' : 'lunas', total: total, dibayar: total - sisa, sisa: Math.max(0, sisa),
+      jasa: bayar[id] ? bayar[id].jasa : 0, angsuran: 0, lunas: '' };
+    if (sisa > 0) {
+      b.angsuran = Math.min(Number(p.angsuran_perbulan) || 0, sisa);
+      if (b.angsuran > 0) {
+        const r = rincianAngsuranBulan(p, periode.tahun, periode.bulan);
+        const mulai = periode.tahun * 12 + periode.bulan - 1 + (r && (r.sudah || r.baru) ? 1 : 0);
+        const akhir = mulai + Math.ceil(sisa / b.angsuran) - 1;
+        b.lunas = NAMA_BULAN_PANJANG[akhir % 12] + ' ' + Math.floor(akhir / 12);
+      }
+    }
+    return b;
+  });
+  return { baris: baris, profil: getProfilKoperasi(), tanggal: tglTtd(new Date()) };
+}
+
+/** Kas masuk, keluar, dan saldo akhir tiap bulan. Saldo akhir terakhir = saldo kas saat ini. */
+function ringkasanKasBulanan_(tahun) {
+  const bulan = [];
+  for (let b = 1; b <= 12; b++) bulan.push({ bulan: b, masuk: 0, keluar: 0 });
+  let saldo = sumKolom(SHEET.SALDO_AWAL, 'nominal', function(r) { return r.jenis === 'kas' && !isSaldoAwalSalinan(r); });
+  sheetToObjects(SHEET.KAS).forEach(function(k) {
+    if (!barisBerlaku_(k)) return;
+    const masuk = Number(k.masuk) || 0, keluar = Number(k.keluar) || 0;
+    if (Number(k.tahun) < tahun) saldo += masuk - keluar;
+    const b = Number(k.tahun) === tahun && bulan[Number(k.bulan) - 1];
+    if (b) { b.masuk += masuk; b.keluar += keluar; }
+  });
+  const awal = saldo;
+  bulan.forEach(function(b) { saldo += b.masuk - b.keluar; b.saldo = saldo; });
+  return { saldoAwal: awal, bulan: bulan };
+}
 
 // ===== log_email_backup.js =====
 /**
@@ -161,7 +356,7 @@ function pengingatAngsuran() {
     'Hari ini tanggal 10 — waktunya proses angsuran bulanan.\n\n' + catatanTutupBuku_(tahun) +
     'Angsuran bulan ' + bulan + '/' + tahun + ' BELUM digenerate, padahal ada ' +
     pinjamanAktif.length + ' pinjaman aktif.\n\n' +
-    'Buka aplikasi → menu Bulanan → Tagihan & potong gaji → Tampilkan, cetak slip & daftar ' +
+    'Buka aplikasi → menu Tagihan Bulanan → Tagihan & potong gaji → Tampilkan, cetak slip & daftar ' +
     'tagihan untuk bendahara gaji, lalu klik "Proses Potong Gaji" setelah gaji dipotong.');
 }
 
@@ -184,10 +379,10 @@ function pengingatJasa() {
   kirimKeAdmin('🔔 Pengingat: Jasa Sukarela bulan ' + bulan + '/' + tahun,
     'Hari ini tanggal 25 — waktunya proses jasa sukarela akhir bulan.\n\n' + catatanTutupBuku_(tahun) +
     (masihDraft.length > 0
-      ? 'Ada ' + masihDraft.length + ' baris jasa berstatus DRAFT yang belum ' +
-        'diposting. Periksa angkanya lalu klik "Posting Jasa (Kunci)".'
-      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Bulanan → ' +
-        '"Hitung jasa sukarela", periksa hasilnya, lalu "Posting & kunci".'));
+      ? 'Ada ' + masihDraft.length + ' baris jasa yang belum dikunci. ' +
+        'Periksa angkanya lalu klik "Simpan & kunci" di Tagihan Bulanan.'
+      : 'Jasa sukarela bulan ini belum dihitung. Buka aplikasi → Tagihan Bulanan → ' +
+        '"Hitung jasa sukarela", periksa hasilnya, lalu "Simpan & kunci".'));
 }
 
 /** Tgl 1: salin spreadsheet ke folder backup di Drive. */
@@ -1149,12 +1344,12 @@ function validatePinjaman(data, tahun) {
     throw new Error('Nominal pinjaman harus lebih dari 0.');
   }
   if (!data.tenor || Number(data.tenor) <= 0) {
-    throw new Error('Tenor harus lebih dari 0 bulan.');
+    throw new Error('Lama angsuran harus lebih dari 0 bulan.');
   }
 
   // Tenor maksimal 30 bulan
   if (Number(data.tenor) > 30) {
-    throw new Error('Tenor maksimal 30 bulan.');
+    throw new Error('Lama angsuran maksimal 30 bulan.');
   }
 
   if (data.jasa_persen !== undefined && data.jasa_persen !== '' && data.jasa_persen !== null) {
@@ -2453,7 +2648,7 @@ function apiRiwayatTransaksi(f) {
   if (ikut('pinjaman')) sheetToObjects(SHEET.PINJAMAN).forEach(function(p) {
     const migrasi = String(p.keterangan || '').indexOf('MIGRASI') === 0;
     tambah(p, { jenis: 'pinjaman', id: p.id_pinjaman,
-      uraian: migrasi ? 'Pinjaman migrasi'
+      uraian: migrasi ? 'Pinjaman lama (pindahan Excel)'
         : String(p.id_induk || '') ? 'Tambahan pinjaman (' + p.id_induk + ')' : 'Pencairan pinjaman',
       masuk: 0, keluar: migrasi ? 0 : Number(p.nominal) || 0,
       status: p.status_lock === STATUS_LOCK.VOID ? 'VOID' : p.status });
@@ -2562,7 +2757,7 @@ function dataStruk(jenis, id) {
     const idInduk = String(row.id_induk || '');
     s.judul = idInduk ? 'BUKTI TAMBAHAN PINJAMAN' : 'BUKTI PENCAIRAN PINJAMAN';
     if (idInduk) s.rincian.push({ l: 'Digabung ke', v: idInduk });
-    s.rincian.push({ l: 'Tenor', v: row.tenor + ' bulan' });
+    s.rincian.push({ l: 'Lama angsuran', v: row.tenor + ' bulan' });
     s.utama = { l: 'POKOK DICAIRKAN', v: Number(row.nominal) };
     if (isJasaMenurun(row)) {
       s.rincian.push({ l: 'Jasa', v: row.jasa_persen + '%/bln dr sisa' });
@@ -3019,7 +3214,7 @@ const ISIAN_BULAT = {
   jumlah: 'Jumlah', nominal: 'Nominal', pokok: 'Pokok', jasa: 'Jasa', total: 'Total',
   sisa_pokok: 'Sisa pinjaman', angsuran_pokok: 'Angsuran pokok', sukarela_rutin: 'Sukarela rutin',
   nominal_pokok: 'Simpanan pokok', nominal_wajib: 'Simpanan wajib', minimal_sukarela: 'Minimal sukarela',
-  tenor: 'Tenor', tenor_sisa: 'Sisa tenor'
+  tenor: 'Lama angsuran', tenor_sisa: 'Sisa lama angsuran'
 };
 const BATAS_ISIAN = 100000000000;   // Rp 100 miliar: di atas ini pasti salah ketik
 const BATAS_TEKS = 500;
@@ -3048,6 +3243,7 @@ function periksaIsian_(arg) {
  */
 const API_BACA_SAJA = {
   apiDataAwal: true, apiDashboard: true, apiAnggotaList: true, apiRekapAnggota: true,
+  apiDataPerBulan: true, apiBukuAnggota: true, apiDaftarPinjaman: true,
   apiAnggotaDetail: true, apiSaldoAnggota: true, apiPendingList: true,
   apiDataSHU: true, apiPenggunaList: true, apiPinjamanAnggota: true, apiTunggakan: true,
   apiDaftarAkunBeban: true, apiMutasiKas: true, apiSettingList: true,
@@ -3751,313 +3947,4 @@ function urutkanTab(ss) {
   // Kembali ke DASHBOARD
   const dash = ss.getSheetByName('DASHBOARD');
   if (dash) ss.setActiveSheet(dash);
-}
-
-// ===== simpanan.js =====
-/**
- * ============================================================
- * SIMPANAN.GS — Input Setoran Simpanan
- * Koperasi App
- * Sesuai dokumen: REKAP_Koperasi_v2.md (BAGIAN 3, 12, 17)
- * ============================================================
- *
- * ALUR SETIAP SETORAN:
- * 1. Validasi (tahun aktif, anggota aktif, aturan nominal)
- * 2. Simpan ke transaksi_simpanan
- * 3. Simpan ke transaksi_kas (kas masuk)
- * 4. Simpan jurnal seimbang ke jurnal_umum
- * 5. Catat ke log_aktivitas
- *
- * Dipanggil dari menu (ui.gs, dibuat belakangan) lewat dialog,
- * TAPI bisa juga dipanggil langsung dari editor untuk testing
- * — lihat contoh di test_simpanan.gs.
- * ============================================================
- */
-
-/**
- * Fungsi utama: input satu setoran simpanan.
- *
- * @param {Object} data
- * @param {string} data.id_anggota
- * @param {string} data.jenis_simpanan  'pokok' / 'wajib' / 'sukarela'
- * @param {number} data.jumlah_setoran
- * @param {string} [data.keterangan]
- * @param {Date}   [data.tanggal]  default: hari ini
- * @param {number} [data.bulan_tagihan]  bulan tagihan yang dibayar bila berbeda dari bulan
- *                 tanggal (bayar terlambat); kas & jurnal tetap memakai bulan tanggal
- * @return {Object} { id_transaksi, pesan }
- */
-function inputSetoranSimpanan(data) {
-  // ---------- 1. VALIDASI ----------
-  const tanggal = data.tanggal ? new Date(data.tanggal) : new Date();
-  const tahun = tanggal.getFullYear();
-  const bulan = tanggal.getMonth() + 1;
-
-  validateTahunAktif(tahun);
-  const anggota = pastikanAnggotaAktif(data.id_anggota);
-  validateSetoran(data, tahun);
-
-  // ---------- 2. SIMPAN transaksi_simpanan ----------
-  const idTransaksi = generateId(SHEET.SIMPANAN, ID_PREFIX.SIMPANAN, 1, tahun, null);
-
-  const rowSimpanan = {
-    id_transaksi: idTransaksi,
-    tanggal: tanggal,
-    tahun: tahun,
-    bulan: Number(data.bulan_tagihan) || bulan,
-    id_anggota: data.id_anggota,
-    jenis_simpanan: data.jenis_simpanan,
-    jumlah_setoran: data.jumlah_setoran,
-    keterangan: data.keterangan || '',
-    user_input: getUserEmail(),
-    timestamp: new Date(),
-    status_lock: STATUS_LOCK.OPEN
-  };
-  appendRowFromObject(SHEET.SIMPANAN, rowSimpanan);
-
-  // ---------- 3. SIMPAN transaksi_kas (kas masuk) ----------
-  catatKasMasuk({
-    tanggal: tanggal,
-    tahun: tahun,
-    bulan: bulan,
-    kategori: 'setoran',
-    referensi: idTransaksi,
-    keterangan: 'Setoran ' + data.jenis_simpanan + ' — ' + anggota.nama,
-    nominal: data.jumlah_setoran
-  });
-
-  // ---------- 4. JURNAL (Debit Kas, Kredit akun simpanan sesuai jenis) ----------
-  const akunSimpanan = data.jenis_simpanan === 'pokok'    ? AKUN.SIMPANAN_POKOK
-                      : data.jenis_simpanan === 'wajib'   ? AKUN.SIMPANAN_WAJIB
-                      : AKUN.SIMPANAN_SUKARELA;
-
-  catatJurnal(tanggal, tahun, bulan, idTransaksi,
-    'Setoran simpanan ' + data.jenis_simpanan + ' — ' + anggota.nama,
-    [
-      { kode_akun: AKUN.KAS,    debit: data.jumlah_setoran, kredit: 0 },
-      { kode_akun: akunSimpanan, debit: 0, kredit: data.jumlah_setoran }
-    ]
-  );
-
-  // ---------- 5. LOG ----------
-  logAktivitas('INSERT', SHEET.SIMPANAN, idTransaksi, null, rowSimpanan);
-
-  return {
-    id_transaksi: idTransaksi,
-    pesan: '✅ Setoran ' + data.jenis_simpanan + ' sebesar ' +
-      formatRupiah(data.jumlah_setoran) + ' untuk ' + anggota.nama + ' berhasil disimpan.'
-  };
-}
-
-// ============================================================
-// VALIDASI SETORAN (BAGIAN 17)
-// ============================================================
-
-function validateSetoran(data, tahun) {
-  // Jenis simpanan harus valid
-  const jenisValid = ['pokok', 'wajib', 'sukarela'];
-  if (jenisValid.indexOf(data.jenis_simpanan) === -1) {
-    throw new Error('Jenis simpanan harus salah satu dari: ' + jenisValid.join(', '));
-  }
-
-  // Jumlah harus angka positif
-  if (!data.jumlah_setoran || Number(data.jumlah_setoran) <= 0) {
-    throw new Error('Jumlah setoran harus lebih dari 0.');
-  }
-
-  // Nominal mengikuti Pengaturan tahun buku (halaman Tahun Buku & RAT)
-  const nominal = getNominalSimpanan(tahun);
-  const jumlah = Number(data.jumlah_setoran);
-  if (data.jenis_simpanan === 'sukarela' && jumlah < nominal.minimal_sukarela) {
-    throw new Error('Simpanan sukarela minimal ' + formatRupiah(nominal.minimal_sukarela) + '.');
-  }
-  if (data.jenis_simpanan === 'pokok' && jumlah !== nominal.nominal_pokok) {
-    throw new Error('Simpanan pokok tahun ' + tahun + ' harus ' +
-      formatRupiah(nominal.nominal_pokok) + ' (sesuai Pengaturan).');
-  }
-  if (data.jenis_simpanan === 'wajib' && jumlah !== nominal.nominal_wajib) {
-    throw new Error('Simpanan wajib tahun ' + tahun + ' harus ' +
-      formatRupiah(nominal.nominal_wajib) + ' per bulan (sesuai Pengaturan).');
-  }
-
-  // Simpanan pokok hanya boleh 1x seumur hidup anggota
-  if (data.jenis_simpanan === 'pokok') {
-    const sudahPernah = getRowsByFilter(SHEET.SIMPANAN, function(row) {
-      return row.id_anggota === data.id_anggota &&
-             row.jenis_simpanan === 'pokok' &&
-             row.status_lock !== STATUS_LOCK.VOID;
-    });
-    const dariMigrasi = getRowsByFilter(SHEET.SALDO_AWAL, function(row) {
-      return row.id_anggota === data.id_anggota && row.jenis === 'simpanan_pokok';
-    });
-    if (sudahPernah.length > 0 || dariMigrasi.length > 0) {
-      throw new Error('Anggota ini sudah pernah setor simpanan pokok ' +
-        '(baik transaksi baru maupun migrasi). Simpanan pokok hanya sekali.');
-    }
-  }
-
-  // Simpanan wajib: cegah dobel input bulan yang sama (opsional tapi membantu)
-  if (data.jenis_simpanan === 'wajib') {
-    const bulanIni = Number(data.bulan_tagihan) || new Date(data.tanggal || new Date()).getMonth() + 1;
-    const sudahSetorBulanIni = getRowsByFilter(SHEET.SIMPANAN, function(row) {
-      return row.id_anggota === data.id_anggota &&
-             row.jenis_simpanan === 'wajib' &&
-             Number(row.tahun) === Number(tahun) &&
-             Number(row.bulan) === Number(bulanIni) &&
-             row.status_lock !== STATUS_LOCK.VOID;
-    });
-    if (sudahSetorBulanIni.length > 0) {
-      throw new Error('Simpanan wajib bulan ini untuk anggota ini sudah pernah diinput ' +
-        '(cek transaksi_simpanan). Jika ini koreksi, VOID dulu yang lama.');
-    }
-  }
-}
-
-// ============================================================
-// PENGAMBILAN SIMPANAN SUKARELA (input awal — status PENDING)
-// Approval-nya di file terpisah: approval.gs (dibuat belakangan)
-// ============================================================
-
-/**
- * Input pengajuan pengambilan sukarela. Status awal SELALU PENDING —
- * baru diproses (kas keluar + jurnal) setelah di-APPROVE lewat menu.
- */
-function inputPengajuanPengambilan(data) {
-  const tanggal = data.tanggal ? new Date(data.tanggal) : new Date();
-  const tahun = tanggal.getFullYear();
-  const bulan = tanggal.getMonth() + 1;
-
-  validateTahunAktif(tahun);
-  const anggota = pastikanAnggotaAktif(data.id_anggota);
-
-  if (!data.jumlah || Number(data.jumlah) <= 0) {
-    throw new Error('Jumlah pengambilan harus lebih dari 0.');
-  }
-
-  const saldoSukarela = getSaldoSimpanan(data.id_anggota, 'sukarela');
-  if (Number(data.jumlah) > saldoSukarela) {
-    throw new Error('Jumlah pengambilan (' + formatRupiah(data.jumlah) +
-      ') melebihi saldo sukarela (' + formatRupiah(saldoSukarela) + ').');
-  }
-
-  const idPengambilan = generateId(SHEET.PENGAMBILAN, ID_PREFIX.PENGAMBILAN, 1, tahun, null);
-
-  const row = {
-    id_pengambilan: idPengambilan,
-    tanggal: tanggal,
-    tahun: tahun,
-    bulan: bulan,
-    id_anggota: data.id_anggota,
-    jenis_simpanan: 'sukarela',
-    jumlah: data.jumlah,
-    status_approval: 'PENDING',
-    keterangan: data.keterangan || '',
-    user_input: getUserEmail(),
-    timestamp: new Date(),
-    status_lock: STATUS_LOCK.OPEN
-  };
-  appendRowFromObject(SHEET.PENGAMBILAN, row);
-  logAktivitas('INSERT', SHEET.PENGAMBILAN, idPengambilan, null, row);
-
-  return {
-    id_pengambilan: idPengambilan,
-    pesan: '✅ Pengajuan pengambilan ' + formatRupiah(data.jumlah) + ' untuk ' +
-      anggota.nama + ' tersimpan dengan status PENDING. ' +
-      'Perlu di-APPROVE lewat menu sebelum kas keluar & jurnal dibuat.'
-  };
-}
-
-// ============================================================
-// HELPER: catat kas masuk/keluar + jurnal (dipakai modul lain juga)
-// ============================================================
-
-/** Catat satu baris kas MASUK. Dipakai simpanan.gs, angsuran.gs, dll. */
-function catatKasMasuk(p) {
-  const idKas = generateId(SHEET.KAS, ID_PREFIX.KAS, 1, p.tahun, null);
-  appendRowFromObject(SHEET.KAS, {
-    id_kas: idKas,
-    tanggal: p.tanggal,
-    tahun: p.tahun,
-    bulan: p.bulan,
-    kategori: p.kategori,
-    referensi: p.referensi,
-    keterangan: p.keterangan,
-    masuk: p.nominal,
-    keluar: 0,
-    user_input: getUserEmail(),
-    timestamp: new Date(),
-    status_lock: STATUS_LOCK.OPEN
-  });
-  return idKas;
-}
-
-/** Catat satu baris kas KELUAR. */
-function catatKasKeluar(p) {
-  const idKas = generateId(SHEET.KAS, ID_PREFIX.KAS, 1, p.tahun, null);
-  appendRowFromObject(SHEET.KAS, {
-    id_kas: idKas,
-    tanggal: p.tanggal,
-    tahun: p.tahun,
-    bulan: p.bulan,
-    kategori: p.kategori,
-    referensi: p.referensi,
-    keterangan: p.keterangan,
-    masuk: 0,
-    keluar: p.nominal,
-    user_input: getUserEmail(),
-    timestamp: new Date(),
-    status_lock: STATUS_LOCK.OPEN
-  });
-  return idKas;
-}
-
-/**
- * Catat satu set entri jurnal yang HARUS balance (debit = kredit).
- * @param {Date} tanggal
- * @param {number} tahun
- * @param {number} bulan
- * @param {string} referensi   ID transaksi asal
- * @param {string} keterangan
- * @param {Array<{kode_akun:string, debit:number, kredit:number}>} entries
- */
-function catatJurnal(tanggal, tahun, bulan, referensi, keterangan, entries) {
-  validateJurnalBalance(entries);
-
-  const coaList = sheetToObjects(SHEET.COA_AKUN);
-
-  // skip baris nol (mis. jasa 0 pada pinjaman migrasi)
-  const isi = entries.filter(function(e) {
-    return !(Number(e.debit) === 0 && Number(e.kredit) === 0);
-  });
-  if (isi.length === 0) return;
-
-  const idList = generateIdBeruntun(SHEET.JURNAL, ID_PREFIX.JURNAL, 1, tahun, null, isi.length);
-
-  // Semua baris jurnal satu transaksi ditulis SEKALIGUS
-  appendRowsFromObjects(SHEET.JURNAL, isi.map(function(entry, i) {
-    const akun = coaList.find(function(a) { return String(a.kode) === String(entry.kode_akun); });
-    const namaAkun = akun ? akun.nama_akun : '(akun tidak dikenal: ' + entry.kode_akun + ')';
-
-    return {
-      id_jurnal: idList[i],
-      tanggal: tanggal,
-      tahun: tahun,
-      bulan: bulan,
-      kode_akun: entry.kode_akun,
-      nama_akun: namaAkun,
-      debit: entry.debit,
-      kredit: entry.kredit,
-      referensi: referensi,
-      keterangan: keterangan
-    };
-  }));
-}
-
-/** Validasi wajib: total debit harus sama dengan total kredit (BAGIAN 12). */
-function validateJurnalBalance(entries) {
-  const totalDebit = entries.reduce(function(s, e) { return s + Number(e.debit); }, 0);
-  const totalKredit = entries.reduce(function(s, e) { return s + Number(e.kredit); }, 0);
-  if (Math.abs(totalDebit - totalKredit) > 0.01) {
-    throw new Error('Jurnal tidak balance! Debit=' + totalDebit + ', Kredit=' + totalKredit);
-  }
 }

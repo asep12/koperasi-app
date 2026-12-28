@@ -208,10 +208,10 @@ Kode akun dana: 211 anggota · 212 pengurus · 213 kesejahteraan · 214 pendidik
 Lalu kirim data & jalankan migrasi:
 
 1. Buka `.claspignore`, beri tanda `#` di depan baris `migrasi_data.js` (sementara) → `clasp push`.
-2. Aplikasi → **Pengaturan → Koperasi & Tahun Buku → Import Data Awal → Migrasi dari Excel pembukuan →
-   Jalankan migrasi** → ketik `MIGRASI`.
+2. Aplikasi → **Pengaturan → Koperasi & Tahun Buku → Pindahan dari Excel → Pindahkan data dari Excel pembukuan →
+   Mulai pindahkan** → ketik `MIGRASI`.
    Urutan otomatis: salinan cadangan → kosongkan data lama → anggota & saldo 31 Des → bulan demi bulan → status.
-   Setiap langkah atomik; bila gagal, klik **Lanjutkan migrasi** setelah masalah dibereskan.
+   Setiap langkah atomik; bila gagal, klik **Lanjutkan pemindahan** setelah masalah dibereskan.
 3. Setelah selesai: hapus lagi tanda `#` di `.claspignore` → `clasp push` (file data terhapus dari Apps Script).
    **Jangan** commit `migrasi_data.js` (sudah di `.gitignore`).
 
@@ -224,12 +224,12 @@ sebagai saldo awal; SHU tahun lalu dibagi di bulan Januari sesuai persentase RAT
    - satu per satu di aplikasi (**Anggota → Tambah Anggota**), atau
    - tempel daftar ke sheet `anggota` (kolom `nama`, `jabatan`, `status` = `aktif`, `tanggal_masuk`),
      lalu **🔧 SETUP → Generate ID Anggota Kosong**.
-2. **Saldo awal** (posisi saat mulai memakai aplikasi): **Import Data Awal → Import Saldo Awal**, satu baris per
+2. **Saldo awal** (posisi saat mulai memakai aplikasi): **Pindahan dari Excel → Isi saldo awal**, satu baris per
    saldo: `id_anggota atau nama ; jenis ; nominal`. Jenis per anggota: `pokok`, `wajib`, `sukarela`, `piutang`.
    Milik koperasi (kolom pertama `-`): `kas`, `inventaris`, `penyusutan`, `cadangan`, `dana_anggota`, `dana_pengurus`,
    `dana_kesejahteraan`, `dana_pendidikan`, `dana_sosial`, `dana_pembangunan`, `shu`. Angka boleh `4.370.495,82`
    atau `4370495.82`. Aplikasi menampilkan cek keseimbangan aktiva = pasiva.
-3. **Pinjaman berjalan**: **Import Pinjaman Migrasi**, satu baris per pinjaman:
+3. **Pinjaman berjalan**: kartu pinjaman lama di tab yang sama, satu baris per pinjaman:
    `nama ; sisa_pinjaman ; tenor_sisa ; bulan_asli ; tahun_asli ; angsuran_pokok`.
    Jumlah sisa pinjaman harus sama dengan baris `piutang` di saldo awal.
 
@@ -293,11 +293,11 @@ clasp push                 # kirim ke Apps Script → langsung terlihat di link 
 
 | Kapan | Pekerjaan | Di aplikasi |
 |---|---|---|
-| Awal bulan | Tagihan & slip potong gaji | Bulanan → Tampilkan → Cetak |
-| Setelah gaji dibayar | Bukukan potong gaji (admin) | Bulanan → Proses Potong Gaji |
-| Tgl 25–31 | Hitung & posting jasa sukarela | Bulanan → Jasa simpanan sukarela |
+| Awal bulan | Tagihan & slip potong gaji | Tagihan Bulanan → Tampilkan → Cetak |
+| Setelah gaji dibayar | Catat potong gaji (admin) | Tagihan Bulanan → Catat potong gaji |
+| Tgl 25–31 | Hitung & kunci jasa sukarela | Tagihan Bulanan → Jasa simpanan sukarela |
 | Akhir tahun | Cek & tutup buku (jurnal penutup, alokasi SHU, tahun baru aktif) | Pengaturan → Tutup Buku |
-| RAT | Laporan RAT (Word, F4) | Keuangan → Laporan & SHU → Laporan RAT |
+| RAT | Laporan RAT (Word, F4) | Laporan → Laporan RAT |
 | Setelah RAT | Perbarui aturan tahun baru bila berubah | Pengaturan → Tahun Buku & RAT |
 
 Rincian langkah untuk bendahara/petugas: [`Panduan Aplikasi Koperasi.pdf`](Panduan%20Aplikasi%20Koperasi.pdf).
